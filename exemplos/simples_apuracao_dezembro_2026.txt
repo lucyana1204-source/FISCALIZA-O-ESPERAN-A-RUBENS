@@ -10,28 +10,28 @@ HASHTAGS: #SimplesNacional #DAS #PGDASD #RegimeDeCaixa #Contabilidade #ReformaTr
 titulo: Vendeu em 2026 e só vai receber em 2027?
 destaque: 2026
 subtitulo: Regime de caixa • DAS de dezembro/2026
-Você vendeu a prazo em 2026 e só vai receber em janeiro ou fevereiro? Se sua empresa apura o Simples Nacional pelo regime de caixa, o imposto sobre essa venda pode entrar no DAS de dezembro, antes de o dinheiro chegar.
+Você vendeu a prazo em 2026 e só vai receber em janeiro ou fevereiro? Se sua empresa apura o Simples Nacional pelo regime de caixa, o imposto dessa venda pode entrar no DAS de dezembro, antes de o dinheiro chegar.
 
 [TEXTO]
 titulo: Exemplo da regra de transição
 destaque: R$ 8 mil a receber → entram na apuração de dezembro
 itens: Venda de R$ 12 mil; Recebido até 31/12: R$ 4 mil; A receber: R$ 8 mil
-Imagine uma loja que vendeu 12 mil reais. Até 31 de dezembro, recebeu 4 mil. Os outros 8 mil ficaram para o ano seguinte. Pela regra de transição, esses 8 mil entram na apuração de dezembro, inclusive se as parcelas ainda estiverem a vencer. Quando o cliente pagar em 2027, esses valores já terão sido tributados.
+Imagine uma loja que vendeu 12 mil reais. Até 31 de dezembro, recebeu 4 mil. Os outros 8 mil entram na apuração de dezembro, inclusive se as parcelas ainda estiverem a vencer. Quando o cliente pagar em 2027, esses valores já terão sido tributados.
 
 [LISTA]
 titulo: O que muda no PGDAS-D
 itens: calendario:FS12 em novembro e dezembro de 2026; predio:Inclusive no comércio; escudo:Anexo I: informa a folha e continua no mesmo anexo
-Outra mudança já começa em novembro. Nas apurações de novembro e dezembro de 2026, o PGDAS-D pede a folha de salários dos 12 meses anteriores, chamada FS12, para todas as atividades do Simples. Isso vale também para o comércio. Se sua loja é tributada pelo Anexo I, ela informa a folha e continua no mesmo anexo.
+Outra mudança começa em novembro. Em novembro e dezembro de 2026, o PGDAS-D pede a folha dos 12 meses anteriores, a FS12, para todas as atividades do Simples, inclusive o comércio. Se a loja é do Anexo I, informa a folha e continua no mesmo anexo.
 
 [TEXTO]
 titulo: A partir de janeiro de 2027
 destaque: Simples apurado por competência
 itens: Em regra, a venda entra no mês em que é faturada; Usa regime de caixa? Revise os valores a receber; Estime o DAS de dezembro antes de fechar o ano
-A partir de janeiro de 2027, o Simples passa a ser apurado por competência. Na prática, em regra, a venda entra no cálculo no mês em que é faturada, mesmo que o cliente pague depois. Por isso, se sua empresa usa o regime de caixa, revise com seu contador os valores a receber e estime o DAS de dezembro antes de fechar o ano.
+A partir de janeiro de 2027, o Simples passa a ser apurado por competência. Em regra, a venda entra no cálculo no mês em que é faturada, mesmo que o cliente pague depois. Se você usa o regime de caixa, revise com seu contador os valores a receber e estime o DAS de dezembro.
 
 [FONTE]
 titulo: Base legal
-As fontes e a data de consulta estão na tela e na legenda.
+As fontes e a data de consulta estão na tela.
 
 [CTA]
 titulo: Fale com quem entende

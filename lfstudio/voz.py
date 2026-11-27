@@ -35,7 +35,7 @@ PRONUNCIAS = {
     "NF-e": "nota fiscal eletrônica", "LC": "Lei Complementar", "EC": "Emenda Constitucional",
     "IA": "i á", "BPO": "bê pê ó", "eSocial": "i social", "DAS": "dê á esse", "PGDAS-D": "pê gê dê á esse dê",
     "SPED": "espedi", "CGIBS": "cê gê i bê esse", "IVA": "i vê á", "ZFM": "zê efe eme",
-    "CRC": "cê érre cê", "WhatsApp": "uatsápi", "ChatGPT": "tchat gê pê tê",
+    "CRC": "cê érre cê", "CGSN": "cê gê esse ene", "CPP": "cê pê pê", "FGTS": "efe gê tê esse", "FS12": "efe esse doze", "INSS": "i ene esse esse", "DRE": "dê érre é", "NCM": "ene cê eme", "CNAE": "cê ene á é", "DCTFWeb": "dê cê tê efe web", "WhatsApp": "uatsápi", "ChatGPT": "tchat gê pê tê",
 }
 
 
@@ -54,6 +54,14 @@ def preparar_fala(texto: str) -> str:
     t = texto
     for k in sorted(PRONUNCIAS, key=len, reverse=True):
         t = re.sub(rf"(?<![\wÀ-ÿ]){re.escape(k)}(?![\wÀ-ÿ])", PRONUNCIAS[k], t)
+    ordm = {"1": "primeiro", "2": "segundo", "3": "terceiro", "4": "quarto", "5": "quinto", "6": "sexto", "7": "sétimo", "8": "oitavo", "9": "nono"}
+    t = re.sub(r"§\s*(\d)\s*[º°o]?", lambda m: "parágrafo " + ordm.get(m.group(1), m.group(1)), t)
+    t = re.sub(r"\b[Aa]rts?\.\s*", "artigo ", t)
+    t = re.sub(r"\bn[º°o]\.?\s*(?=\d)", "número ", t)
+    romanos = {"I": "um", "II": "dois", "III": "três", "IV": "quatro", "V": "cinco", "VI": "seis"}
+    t = re.sub(r"\b(Anexo|Anexos)\s+(VI|IV|V|III|II|I)\b", lambda m: m.group(1) + " " + romanos[m.group(2)], t)
+    letras = {"A": "a", "B": "bê", "C": "cê", "D": "dê", "E": "é", "F": "efe"}
+    t = re.sub(r"(\d)-([A-F])\b", lambda m: m.group(1) + " " + letras[m.group(2)], t)
     t = re.sub(r"(\d+),(\d+)\s*%", r"\1 vírgula \2 por cento", t)
     t = re.sub(r"(\d+)\s*%", r"\1 por cento", t)
     t = re.sub(r"R\$\s*([\d.]+),(\d{2})", lambda m: f"{m.group(1).replace('.', '')} reais" + ("" if m.group(2) == "00" else f" e {int(m.group(2))} centavos"), t)
@@ -120,10 +128,15 @@ def _kokoro(texto, saida: Path, vel):
     voz = _config_voz().get("kokoro_voz", "pf_dora")
     partes = [x.strip() for x in re.split(r"(?<=[.!?])\s+", texto) if x.strip()]
     blocos, sr = [], 24000
-    for parte in partes or [texto]:
-        a, sr = _KOKORO["k"].create(parte, voice=voz, speed=float(min(max(vel, 0.6), 1.6)), lang="pt-br")
+    for i, parte in enumerate(partes or [texto]):
+        # variação mínima e determinística de ritmo por frase (evita a cadência de "máquina")
+        var = 1.0 + (((i * 37 + len(parte)) % 7) - 3) * 0.008
+        if parte.endswith("?"):
+            var *= 0.97
+        a, sr = _KOKORO["k"].create(parte, voice=voz, speed=float(min(max(vel * var, 0.6), 1.5)), lang="pt-br")
         blocos.append(np.asarray(a, dtype=np.float32))
-        blocos.append(np.zeros(int(sr * 0.12), dtype=np.float32))
+        pausa = 0.40 if parte.endswith("?") else 0.32 if parte.endswith((".", "!")) else 0.15
+        blocos.append(np.zeros(int(sr * pausa), dtype=np.float32))
     a = np.concatenate(blocos)
     with wave.open(str(saida), "wb") as w:
         w.setnchannels(1)
@@ -195,7 +208,10 @@ def _ler_wav(arq: Path) -> tuple[np.ndarray, int]:
 
 
 def _para_44k(origem: Path, destino: Path):
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(origem), "-ar", str(SR_PADRAO),
+    # filtro suave: corta graves inúteis, calor leve na voz, compressão gentil e volume uniforme entre cenas
+    filtro = ("highpass=f=70,equalizer=f=180:t=q:w=1.0:g=1.5,equalizer=f=7500:t=q:w=1.5:g=-1.5,"
+              "acompressor=threshold=0.125:ratio=2.2:attack=8:release=120,loudnorm=I=-17:TP=-2:LRA=9")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(origem), "-af", filtro, "-ar", str(SR_PADRAO),
                     "-ac", "1", "-c:a", "pcm_s16le", str(destino)], check=True)
 
 
@@ -205,7 +221,7 @@ def sintetizar(texto: str, destino: Path, velocidade: float = 1.0, motor: str | 
     if motor == "nenhum":
         raise RuntimeError("Nenhum motor de voz disponível. Execute o instalador para baixar a voz.")
     fala = preparar_fala(texto)
-    chave = hashlib.sha1(f"{motor}|{velocidade:.3f}|{fala}|{modelo_piper()}|{_config_voz().get('kokoro_voz', '')}".encode()).hexdigest()[:16]
+    chave = hashlib.sha1(f"v3|{motor}|{velocidade:.3f}|{fala}|{modelo_piper()}|{_config_voz().get('kokoro_voz', '')}".encode()).hexdigest()[:16]
     cache = destino.parent / f"voz_{chave}.wav"
     if not cache.exists():
         bruto = destino.parent / f"bruto_{chave}.wav"

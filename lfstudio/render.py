@@ -20,6 +20,8 @@ from . import voz as V
 from .util import Tela, fonte, ajustar, ease_out, ease_in_out, prog, lerp, clamp, cor_alfa
 
 PRE, POS, TRANS = 0.40, 0.55, 0.45
+RITMO_BASE = 0.92  # fala levemente mais lenta que o padrão do motor de voz
+ACEL_MAX = 1.08
 TIPOS_TRANS = ["deslizar", "fade", "cortina", "zoom"]
 
 
@@ -28,7 +30,7 @@ def construir_linha_tempo(p: dict, pasta: Path, progresso=lambda *_: None) -> di
     """Sintetiza a narração por cena, ajusta ao tempo escolhido e calcula tempos de cenas e palavras."""
     pasta.mkdir(parents=True, exist_ok=True)
     alvo = float(p["duracao"])
-    vel = float(p.get("voz", {}).get("velocidade", 1.0))
+    vel = RITMO_BASE * float(p.get("voz", {}).get("velocidade", 1.0))
     brutos = []
     for i, c in enumerate(p["cenas"]):
         progresso("voz", i / max(len(p["cenas"]), 1), f"Narrando cena {i + 1}/{len(p['cenas'])}")
@@ -54,7 +56,7 @@ def construir_linha_tempo(p: dict, pasta: Path, progresso=lambda *_: None) -> di
         sem_fala = sum(PRE + POS for _ in brutos) + 0.8
         fala_tot = sum((b["fim"] - b["ini"]) for b in brutos if b)
         folga = max(alvo - sem_fala, 1.0)
-        fator = min(max(fala_tot / folga, 1.0), 1.30)
+        fator = min(max(fala_tot / folga, 1.0), ACEL_MAX)
     cenas_t = []
     pos_acum = 0.0
     extra = max(0.0, alvo - total(fator))

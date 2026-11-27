@@ -109,6 +109,7 @@ async function vRoteiro(m){const bib=await api('biblioteca');
  m.innerHTML=`<div class="card"><div class="row"><div style="flex:3"><label>Título do Reel</label><input id="ptit" value="${esc(P.titulo)}"></div>
  <div><label>Duração</label><select id="pdur">${E.duracoes.map(d=>`<option ${d==P.duracao?'selected':''}>${d}</option>`).join('')}</select></div>
  <div><label>WhatsApp no fim</label><select id="pwa"><option value="1" ${P.mostrar_whatsapp?'selected':''}>Mostrar ${esc(E.marca.whatsapp)}</option><option value="0" ${!P.mostrar_whatsapp?'selected':''}>Ocultar</option></select></div>
+ <div><label>Ritmo da fala</label><select id="pvel"><option value="0.92" ${(P.voz||{}).velocidade==0.92?'selected':''}>Mais lenta</option><option value="1" ${!(P.voz)||P.voz.velocidade==1?'selected':''}>Suave (padrão)</option><option value="1.1" ${(P.voz||{}).velocidade==1.1?'selected':''}>Normal</option></select></div>
  <div><label>Música de fundo</label><select id="pmu"><option value="1" ${P.usar_musica?'selected':''}>Trilha suave</option><option value="0" ${!P.usar_musica?'selected':''}>Sem música</option></select></div></div>
  <div id="salvo" style="margin-top:8px;color:var(--cz);font-size:12px"></div></div>
  <div id="cenas"></div>
@@ -117,7 +118,7 @@ async function vRoteiro(m){const bib=await api('biblioteca');
  <div class="card"><h3>Fontes oficiais (obrigatório para conteúdo legal)</h3><div id="fontes"></div><button class="b s" onclick="addFonte()">+ Fonte</button>
  <small class="h">Confira a norma no site oficial e informe a data da consulta (dd/mm/aaaa). Sem isso a versão final é bloqueada.</small></div>
  <div style="display:flex;gap:10px;position:sticky;bottom:0;background:#0a1a31;padding:12px 0"><button class="b" onclick="ir('previa')">Gerar prévia →</button></div>`;
- for(const [id,k,cv] of [['ptit','titulo',v=>v],['pdur','duracao',v=>+v],['pwa','mostrar_whatsapp',v=>v=='1'],['pmu','usar_musica',v=>v=='1']])$('#'+id).onchange=$('#'+id).oninput=e=>{P[k]=cv(e.target.value);salvarLogo()};
+ for(const [id,k,cv] of [['ptit','titulo',v=>v],['pdur','duracao',v=>+v],['pwa','mostrar_whatsapp',v=>v=='1'],['pmu','usar_musica',v=>v=='1'],['pvel','voz',v=>({velocidade:+v})]])$('#'+id).onchange=$('#'+id).oninput=e=>{P[k]=cv(e.target.value);salvarLogo()};
  desenharCenas();desenharFontes()}
 function desenharCenas(){const box=$('#cenas');box.innerHTML='';P.cenas.forEach((c,i)=>{const d=document.createElement('div');d.className='card cena';
  d.innerHTML=`<div class="top"><b>Cena ${i+1} · ${E.rotulos[c.tipo]}</b><select data-k="tipo" style="width:auto">${E.tipos.map(t=>`<option value="${t}" ${t==c.tipo?'selected':''}>${E.rotulos[t]}</option>`).join('')}</select>

@@ -133,8 +133,8 @@ def revisar_sincronia(p: dict, lt: dict) -> list[dict]:
             r.append(_item("aviso", "ritmo", f"Cena muito curta ({ct['dur']:.1f}s).", i))
         if ct["dur"] > 20:
             r.append(_item("aviso", "ritmo", f"Cena longa ({ct['dur']:.0f}s): a retenção cai. Divida em duas.", i))
-    if lt["fator_velocidade"] > 1.15:
-        r.append(_item("aviso", "ritmo", f"A fala foi acelerada {lt['fator_velocidade']:.2f}× para caber em {lt['alvo']:.0f}s. Reduza o texto."))
+    if lt["fator_velocidade"] > 1.03:
+        r.append(_item("aviso", "ritmo", f"A fala precisou ser acelerada {lt['fator_velocidade']:.2f}× para caber em {lt['alvo']:.0f}s e ficará menos natural. Reduza o texto."))
     tol = max(2.0, lt["alvo"] * 0.08)
     if lt["total"] > lt["alvo"] + tol:
         r.append(_item("bloqueio", "duração", f"Vídeo de {lt['total']:.1f}s excede os {lt['alvo']:.0f}s escolhidos. Corte texto ou escolha duração maior."))
