@@ -8,8 +8,15 @@ Set-Location $raiz
 function Passo($t) { Write-Host "`n=== $t" -ForegroundColor Yellow }
 function Ok($t) { Write-Host "  OK: $t" -ForegroundColor Green }
 function Baixar($url, $dest) {
-    Write-Host "  Baixando $url"
-    Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
+    Write-Host "  Baixando: $url"
+    $curl = Join-Path $env:SystemRoot "System32\curl.exe"
+    if (Test-Path $curl) {
+        # curl do Windows: mostra a barra de progresso, tenta de novo se cair e retoma downloads parciais
+        & $curl -L --fail --retry 6 --retry-delay 4 --retry-all-errors --connect-timeout 30 --speed-time 60 --speed-limit 20000 -C - -o $dest $url
+        if ($LASTEXITCODE -ne 0) { throw "Falha ao baixar $url (codigo $LASTEXITCODE)" }
+    } else {
+        Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
+    }
 }
 
 Write-Host "LF STUDIO DIGITAL - instalação" -ForegroundColor Cyan
@@ -45,8 +52,14 @@ if ((Get-Command ffmpeg -ErrorAction SilentlyContinue) -or (Test-Path "$ffbin\ff
 } else {
     New-Item -ItemType Directory -Force -Path "ferramentas" | Out-Null
     $zip = "ferramentas\ffmpeg.zip"
-    try { Baixar "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" $zip }
-    catch { Baixar "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" $zip }
+    $fontes = @("https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
+                "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip")
+    $baixou = $false
+    foreach ($u in $fontes) {
+        if (Test-Path $zip) { Remove-Item $zip -Force }
+        try { Baixar $u $zip; $baixou = $true; break } catch { Write-Host "  Fonte falhou, tentando outra..." -ForegroundColor Yellow }
+    }
+    if (-not $baixou) { throw "Nao consegui baixar o FFmpeg. Verifique a internet e rode INSTALAR.bat de novo." }
     Expand-Archive -Path $zip -DestinationPath "ferramentas\tmp" -Force
     $dir = Get-ChildItem "ferramentas\tmp" -Directory | Select-Object -First 1
     if (Test-Path "ferramentas\ffmpeg") { Remove-Item "ferramentas\ffmpeg" -Recurse -Force }
