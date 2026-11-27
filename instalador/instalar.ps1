@@ -1,4 +1,4 @@
-# Instalador do LF STUDIO DIGITAL (Windows 10/11). Só usa ferramentas gratuitas e baixa tudo para esta pasta.
+﻿# Instalador do LF STUDIO DIGITAL (Windows 10/11). Só usa ferramentas gratuitas e baixa tudo para esta pasta.
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $raiz = Split-Path -Parent $PSScriptRoot

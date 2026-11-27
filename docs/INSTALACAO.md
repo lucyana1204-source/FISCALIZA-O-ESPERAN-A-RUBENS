@@ -34,3 +34,10 @@ Para checar tudo de uma vez: abra um Prompt na pasta e rode `.venv\Scripts\pytho
 ## Voz de reserva
 Se a voz Kokoro não estiver instalada, o sistema usa a voz **Microsoft Maria** (pt-BR) do Windows, offline.
 Ela precisa do idioma Português (Brasil) instalado em Configurações → Hora e idioma → Voz.
+
+## Se o ícone não aparecer (método manual, sempre funciona)
+1. Abra a pasta `C:\LFStudio` no Explorador de Arquivos.
+2. Clique com o botão direito em **INICIAR.bat** → **Mostrar mais opções** (Windows 11) → **Enviar para** → **Área de trabalho (criar atalho)**.
+3. Na Área de Trabalho, clique com o botão direito no atalho → **Propriedades** → **Alterar Ícone…** → **Procurar…**.
+4. Vá até `C:\LFStudio\lfstudio\web`, escolha **lf_studio.ico** → **Abrir** → **OK** → **OK**.
+5. Se quiser, clique com o botão direito no atalho e escolha **Renomear** para "LF STUDIO DIGITAL".

@@ -1,4 +1,4 @@
-# Atualiza o sistema preservando projetos, logotipo, fotos e vozes. Faz backup antes.
+﻿# Atualiza o sistema preservando projetos, logotipo, fotos e vozes. Faz backup antes.
 $ErrorActionPreference = "Stop"
 $raiz = Split-Path -Parent $PSScriptRoot
 Set-Location $raiz
