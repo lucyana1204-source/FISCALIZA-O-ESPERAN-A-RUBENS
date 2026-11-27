@@ -64,6 +64,7 @@ def importar_texto(texto: str, tema: str = "", duracao: int = 45) -> dict:
     `chave: valor`. Linhas sem chave viram narração. Linhas globais: TITULO:, DURACAO:, FONTE: norma | descrição | url | data.
     """
     texto = texto.strip().lstrip(chr(0xFEFF))
+    texto = "\n".join(l for l in texto.splitlines() if not l.lstrip().startswith("//")).strip()
     if texto.startswith("{"):
         return M.normalizar(json.loads(texto))
     if not re.search(r"^\[(\w+)\]", texto, re.M) and not re.search(r"^FONTE\s*:", texto, re.M):

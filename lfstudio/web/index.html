@@ -56,27 +56,37 @@ async function vInicio(m){const l=await api('projetos');
  m.innerHTML=`<div class="card"><h2>Criar Reel</h2>
  <div class="row"><div style="flex:3"><label>Tema</label><input id="tema" placeholder="Ex.: Como o contador protege a sua empresa na Reforma Tributária"></div>
  <div><label>Duração</label><select id="dur">${E.duracoes.map(d=>`<option ${d==45?'selected':''}>${d}</option>`).join('')}</select></div></div>
- <label>Roteiro pronto (opcional — cole o texto revisado no ChatGPT ou um JSON)</label>
- <textarea id="txt" style="min-height:170px" placeholder="Cole aqui o roteiro revisado. Veja o formato em docs/USO.md.
-Exemplo:
-FONTE: LC 214/2025 | Institui IBS e CBS | https://www.planalto.gov.br/... | 27/11/2026
-
-[GANCHO]
-titulo: Seu imposto vai mudar
-Em 2027 tudo muda. Você está preparado?
-
-Segundo parágrafo da narração, vira uma cena.
-"></textarea>
+ <label>Roteiro (cole aqui o texto revisado, ou use um dos botões abaixo para preencher)</label>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px"><button class="b s mini" onclick="inserir('modelo_em_branco')">① Inserir modelo em branco para preencher</button>
+ <button class="b s mini" onclick="inserir('simples_apuracao_dezembro_2026')">Inserir exemplo pronto (Simples Nacional)</button>
+ <button class="b s mini" onclick="document.getElementById('txt').value=''">Limpar caixa</button></div>
+ <textarea id="txt" style="min-height:260px;font-family:Consolas,monospace;font-size:13px" placeholder="Cole o roteiro aqui, ou clique em ① Inserir modelo em branco e troque cada [PREENCHER: ...] pelo seu texto."></textarea>
  <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
  <button class="b" onclick="criar('texto')">Criar a partir do roteiro colado</button>
  <button class="b s" onclick="criar('rascunho')">Gerar rascunho estrutural do tema</button>
  <button class="b s" onclick="criar('piloto')">Abrir Reel piloto (Contador na Reforma 2027)</button></div>
  <small class="h">O rascunho por tema traz apenas a estrutura e marcadores [PREENCHER]. O sistema não inventa legislação, alíquotas ou prazos: o conteúdo técnico vem do seu roteiro revisado.</small></div>
+ <div class="card"><h2>Como preencher o roteiro (onde vai cada texto)</h2>
+ <p><b>Regras simples:</b> (1) cada bloco, separado dos outros por <b>uma linha em branco</b>, vira <b>uma cena</b>. (2) A linha que <b>não começa com "palavra:"</b> é a <b>narração</b>, o que a voz fala e a legenda mostra. (3) As linhas com "palavra:" são o que aparece <b>escrito na tela</b>. (4) Linhas com // são só lembretes.</p>
+ <table><tr><th>Onde</th><th>O que escrever</th></tr>
+ <tr><td><b>Topo do roteiro</b></td><td><code>TITULO:</code> nome do Reel · <code>DURACAO:</code> 15, 30, 45, 60 ou 90 · <code>FONTE:</code> norma | descrição | link | data (uma linha por fonte; a data você digita depois de conferir) · <code>HASHTAGS:</code></td></tr>
+ <tr><td><b>[GANCHO]</b> abertura</td><td><code>titulo:</code> frase grande · <code>destaque:</code> palavra em dourado · <code>subtitulo:</code> frase menor · narração</td></tr>
+ <tr><td><b>[TEXTO]</b></td><td><code>titulo:</code> pequeno no alto · <code>destaque:</code> caixa dourada · <code>itens:</code> tópicos separados por <b>;</b> · narração</td></tr>
+ <tr><td><b>[LISTA]</b></td><td><code>titulo:</code> · <code>itens:</code> <code>icone:texto; icone:texto</code> (ícones: check, alerta, calendario, documento, moeda, balanca, escudo, engrenagem, relogio, grafico, pessoa, predio, lupa, seta, lampada, cadeado, estrela)</td></tr>
+ <tr><td><b>[NUMERO]</b></td><td><code>valor:</code> número · <code>prefixo:</code> R$ · <code>sufixo:</code> % · <code>rotulo:</code> o que significa</td></tr>
+ <tr><td><b>[LINHA_TEMPO]</b></td><td><code>marcos:</code> <code>data = texto; data = texto</code> (até 5)</td></tr>
+ <tr><td><b>[COMPARATIVO]</b></td><td><code>esq_titulo:</code> Antes · <code>esq:</code> itens com ; · <code>dir_titulo:</code> Depois · <code>dir:</code> itens com ;</td></tr>
+ <tr><td><b>[TABELA]</b></td><td><code>colunas:</code> A | B · <code>linhas:</code> a | b; c | d</td></tr>
+ <tr><td><b>[GRAFICO]</b></td><td><code>dados:</code> rótulo = valor; rótulo = valor · <code>sufixo:</code> %</td></tr>
+ <tr><td><b>[FONTE]</b></td><td>Mostra as fontes do topo. Só <code>titulo:</code> e a narração.</td></tr>
+ <tr><td><b>[CTA]</b> encerramento</td><td><code>chamada:</code> frase final na tela · narração final</td></tr></table>
+ <p>Dica: o tamanho certo é <b>30 a 45 palavras de narração por cena</b> e <b>cerca de 2 palavras por segundo</b> (90 s ≈ 200 palavras).</p></div>
  <div class="card"><h2>Projetos recentes</h2>${tabelaProjetos(l)}</div>`}
 function tabelaProjetos(l){if(!l.length)return'<p>Nenhum projeto ainda.</p>';
  return `<table><tr><th>Título</th><th>Duração</th><th>Atualizado</th><th>Situação</th><th></th></tr>${l.map(p=>`<tr><td>${esc(p.titulo)}</td><td>${p.duracao}s</td><td>${esc(p.modificado_em||p.criado_em)}</td>
  <td>${p.tem_final?'<span class="tag ok">final pronto</span>':p.aprovado?'<span class="tag ok">aprovado</span>':p.tem_previa?'<span class="tag nt">prévia</span>':'<span class="tag wn">rascunho</span>'}</td>
  <td style="white-space:nowrap"><button class="b mini" onclick="abrir('${p.id}')">Abrir</button> <button class="b s mini" onclick="dup('${p.id}')">Duplicar</button> <button class="b r mini" onclick="del('${p.id}')">Excluir</button></td></tr>`).join('')}</table>`}
+async function inserir(n){const r=await api('exemplos/'+n);const t=$('#txt');if(t.value.trim()&&!confirm('Substituir o texto da caixa?'))return;t.value=r.texto;t.focus()}
 async function criar(modo){try{P=await api('projetos','POST',{modo,tema:$('#tema').value,duracao:+$('#dur').value,texto:$('#txt').value});aba='roteiro';nav();render()}catch(e){msg(e.message,'e')}}
 async function abrir(id){await carregar(id);aba='roteiro';nav();render()}
 async function dup(id){await api('projetos/'+id+'/duplicar','POST');render()}

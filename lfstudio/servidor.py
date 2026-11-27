@@ -157,6 +157,11 @@ class H(BaseHTTPRequestHandler):
             return self._json(_estado())
         if a == "jobs" and met == "GET":
             return self._json(JOBS.get(seg[1], {"estado": "desconhecido"}))
+        if a == "exemplos" and met == "GET":
+            if len(seg) == 1:
+                return self._json(sorted(f.stem for f in C.PASTA_EXEMPLOS.glob("*.txt")))
+            arq = C.PASTA_EXEMPLOS / (re.sub(r"[^\w\-]", "", seg[1]) + ".txt")
+            return self._json({"texto": arq.read_text(encoding="utf-8")})
         if a == "projetos":
             return self._api_projetos(met, seg[1:])
         if a == "biblioteca":

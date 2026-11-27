@@ -199,3 +199,11 @@ def test_audio_proprio_substitui_voz_e_sincroniza(tmp_path):
     assert 3.0 < c0["fala"] < 4.0  # duração real da gravação, sem aceleração
     assert "voz própria" in lt["motor_voz"]
     assert all(b["t0"] >= a["t1"] - 1e-6 for a, b in zip(c0["palavras"], c0["palavras"][1:]))
+
+
+def test_modelo_em_branco_importa_e_bloqueia_ate_preencher():
+    p = RT.importar_texto((C.PASTA_EXEMPLOS / "modelo_em_branco.txt").read_text(encoding="utf-8"))
+    assert [c["tipo"] for c in p["cenas"]] == ["gancho", "texto", "lista", "numero", "linha_tempo", "fonte", "cta"]
+    assert p["duracao"] == 60
+    rel = RV.revisar(p)
+    assert any(i["area"] == "pendência" for i in rel["bloqueios"])

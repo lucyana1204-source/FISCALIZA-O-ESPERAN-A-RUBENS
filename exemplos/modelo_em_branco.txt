@@ -1,0 +1,49 @@
+// MODELO EM BRANCO. Linhas que começam com // são só instruções e podem ficar ou ser apagadas.
+// Troque tudo que está entre [PREENCHER: ...] pelo seu texto. Enquanto houver [PREENCHER] o vídeo final fica bloqueado.
+// Cada bloco (separado por UMA linha em branco) vira uma cena. A linha SEM "palavra:" no começo é a NARRAÇÃO (o que a voz fala).
+// Não deixe linha em branco dentro de um bloco.
+
+TITULO: [PREENCHER: título do Reel]
+DURACAO: 60
+FONTE: [PREENCHER: norma, ex. LC 214/2025] | [PREENCHER: descrição curta] | [PREENCHER: link oficial] |
+FONTE: [PREENCHER: outra norma ou apague esta linha] | [PREENCHER: descrição] | [PREENCHER: link] |
+HASHTAGS: #Contabilidade #Tributario
+
+[GANCHO]
+titulo: [PREENCHER: frase grande que aparece na abertura]
+destaque: palavra
+subtitulo: [PREENCHER: frase menor sob o título, opcional]
+[PREENCHER: narração da abertura, o que a voz fala]
+
+[TEXTO]
+titulo: [PREENCHER: título pequeno no alto da cena]
+destaque: [PREENCHER: frase na caixa dourada]
+itens: [PREENCHER: tópico 1]; [PREENCHER: tópico 2]; [PREENCHER: tópico 3]
+[PREENCHER: narração desta cena]
+
+[LISTA]
+titulo: [PREENCHER: título da lista]
+itens: calendario:[PREENCHER: item 1]; escudo:[PREENCHER: item 2]; moeda:[PREENCHER: item 3]
+[PREENCHER: narração desta cena]
+
+[NUMERO]
+titulo: [PREENCHER: título]
+valor: 0
+prefixo: R$
+sufixo:
+rotulo: [PREENCHER: o que o número representa]
+[PREENCHER: narração desta cena]
+
+[LINHA_TEMPO]
+titulo: [PREENCHER: título]
+marcos: [PREENCHER: data 1] = [PREENCHER: o que acontece]; [PREENCHER: data 2] = [PREENCHER: o que acontece]
+[PREENCHER: narração desta cena]
+
+[FONTE]
+titulo: Base legal
+As fontes e a data de consulta estão na tela.
+
+[CTA]
+titulo: Fale com quem entende
+chamada: [PREENCHER: chamada final na tela]
+[PREENCHER: narração final]
