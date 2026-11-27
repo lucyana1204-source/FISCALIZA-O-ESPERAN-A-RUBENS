@@ -195,7 +195,9 @@ class H(BaseHTTPRequestHandler):
             modo = b.get("modo", "rascunho")
             if modo == "texto":
                 p = RT.importar_texto(b.get("texto", ""), tema, dur)
-                p["duracao"] = int(b.get("duracao", p["duracao"]))
+                # a duração escrita no próprio roteiro (DURACAO:/Duração sugerida:) tem prioridade sobre a caixa da tela
+                if not re.search(r"^\W*dura[cç][ãa]o", b.get("texto", ""), re.I | re.M) and not b.get("texto", "").lstrip().startswith("{"):
+                    p["duracao"] = int(b.get("duracao", p["duracao"]))
             elif modo == "piloto":
                 p = RT.importar_texto((C.PASTA_EXEMPLOS / "piloto_reforma_2027.json").read_text(encoding="utf-8"))
             else:

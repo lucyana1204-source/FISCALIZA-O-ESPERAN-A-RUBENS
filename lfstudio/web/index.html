@@ -44,7 +44,7 @@ async function ir(a){aba=a;nav();await render()}
 function msg(t,tipo='i'){const d=document.createElement('div');d.className='msg '+tipo;d.textContent=t;$('#main').prepend(d);setTimeout(()=>d.remove(),9000)}
 async function init(){E=await api('estado');const ok=E.ffmpeg;$('#status').innerHTML=`<span class="tag ${ok?'ok':'bl'}">FFmpeg ${ok?'OK':'ausente'}</span> <span class="tag ${E.motor_voz=='piper'||E.motor_voz=='sapi'?'ok':'wn'}">Voz: ${E.motor_voz}</span>`;nav();await render()}
 async function carregar(id){P=await api('projetos/'+id)}
-function salvarLogo(){clearTimeout(salvando);salvando=setTimeout(async()=>{try{P=await api('projetos/'+P.id,'PUT',P);$('#salvo')&&($('#salvo').textContent='✔ salvo '+new Date().toLocaleTimeString())}catch(e){msg(e.message,'e')}},700)}
+function salvarLogo(){desenharPend&&desenharPend();clearTimeout(salvando);salvando=setTimeout(async()=>{try{P=await api('projetos/'+P.id,'PUT',P);$('#salvo')&&($('#salvo').textContent='✔ salvo '+new Date().toLocaleTimeString())}catch(e){msg(e.message,'e')}},700)}
 
 async function render(){const m=$('#main');
  if(aba=='inicio')return vInicio(m);
@@ -112,6 +112,7 @@ async function vRoteiro(m){const bib=await api('biblioteca');
  <div><label>Ritmo da fala</label><select id="pvel"><option value="0.92" ${(P.voz||{}).velocidade==0.92?'selected':''}>Mais lenta</option><option value="1" ${!(P.voz)||P.voz.velocidade==1?'selected':''}>Suave (padrão)</option><option value="1.1" ${(P.voz||{}).velocidade==1.1?'selected':''}>Normal</option></select></div>
  <div><label>Música de fundo</label><select id="pmu"><option value="1" ${P.usar_musica?'selected':''}>Trilha suave</option><option value="0" ${!P.usar_musica?'selected':''}>Sem música</option></select></div></div>
  <div id="salvo" style="margin-top:8px;color:var(--cz);font-size:12px"></div></div>
+ <div id="pend" class="card"></div>
  <div id="cenas"></div>
  <div class="card"><h3>Adicionar cena</h3><div class="row"><div><label>Tipo novo</label><select id="novoTipo">${E.tipos.map(t=>`<option value="${t}">${E.rotulos[t]}</option>`).join('')}</select><br><br><button class="b s" onclick="addCena()">+ Cena em branco</button></div>
  <div><label>Biblioteca de cenas</label><select id="bib">${bib.map(b=>`<option value="${b.arquivo}">${esc(b.nome)} (${b.tipo})</option>`).join('')}</select><br><br><button class="b s" onclick="addBib()">+ Inserir da biblioteca</button></div></div></div>
@@ -120,7 +121,18 @@ async function vRoteiro(m){const bib=await api('biblioteca');
  <div style="display:flex;gap:10px;position:sticky;bottom:0;background:#0a1a31;padding:12px 0"><button class="b" onclick="ir('previa')">Gerar prévia →</button></div>`;
  for(const [id,k,cv] of [['ptit','titulo',v=>v],['pdur','duracao',v=>+v],['pwa','mostrar_whatsapp',v=>v=='1'],['pmu','usar_musica',v=>v=='1'],['pvel','voz',v=>({velocidade:+v})]])$('#'+id).onchange=$('#'+id).oninput=e=>{P[k]=cv(e.target.value);salvarLogo()};
  desenharCenas();desenharFontes()}
-function desenharCenas(){const box=$('#cenas');box.innerHTML='';P.cenas.forEach((c,i)=>{const d=document.createElement('div');d.className='card cena';
+function pendencias(){const L=[],ph=/\[(PREENCHER|CONFIRMAR|INSERIR)[^\]]*\]/i;
+ P.cenas.forEach((c,i)=>{if(ph.test(JSON.stringify(c)))L.push(`Cena ${i+1} (${E.rotulos[c.tipo]}): ainda tem texto [PREENCHER]. Troque pelo conteúdo revisado.`);
+  if(!(c.narracao||'').trim())L.push(`Cena ${i+1}: sem narração.`);
+  if(c.tipo=='foto'&&!E.fotos.length)L.push(`Cena ${i+1}: sem fotografia. Envie na aba Marca.`)});
+ if(!P.fontes.length)L.push('Fontes oficiais: nenhuma cadastrada (campo "Fontes oficiais", no fim desta página).');
+ P.fontes.forEach((f,i)=>{const n=f.norma||('fonte '+(i+1));if(!/^\d{2}\/\d{2}\/\d{4}$/.test((f.consulta||'').trim()))L.push(`Fonte "${n}": falta a DATA DE CONSULTA (dd/mm/aaaa), no campo "Consulta". Obrigatório.`);
+  if(!f.url)L.push(`Fonte "${n}": falta o link oficial (recomendado).`)});
+ if(!E.logos.length)L.push('Logotipo: não carregado. Envie na aba Marca (recomendado).');
+ return L}
+function desenharPend(){const L=pendencias(),b=$('#pend');if(!b)return;
+ b.innerHTML=L.length?`<h3 style="margin-top:0">O que falta preencher (${L.length})</h3>`+L.map(x=>`<div class="${/Obrigat|PREENCHER|sem narra/.test(x)?'pend':'av'}">${esc(x)}</div>`).join(''):'<span class="tag ok">Tudo preenchido. Pode gerar a prévia.</span>'}
+function desenharCenas(){desenharPend();const box=$('#cenas');box.innerHTML='';P.cenas.forEach((c,i)=>{const d=document.createElement('div');d.className='card cena';
  d.innerHTML=`<div class="top"><b>Cena ${i+1} · ${E.rotulos[c.tipo]}</b><select data-k="tipo" style="width:auto">${E.tipos.map(t=>`<option value="${t}" ${t==c.tipo?'selected':''}>${E.rotulos[t]}</option>`).join('')}</select>
  <button class="b s mini" data-a="up">↑</button><button class="b s mini" data-a="dn">↓</button><button class="b s mini" data-a="dup">Duplicar</button><button class="b s mini" data-a="lib">Salvar na biblioteca</button><button class="b r mini" data-a="del">✕</button></div>
  <label>Título na tela</label><input data-k="titulo" value="${esc(c.titulo)}"><label>Narração (texto falado e legendado)</label><textarea data-k="narracao">${esc(c.narracao)}</textarea>${campos(c,i)}`;
