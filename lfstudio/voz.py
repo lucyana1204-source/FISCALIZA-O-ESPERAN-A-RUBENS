@@ -33,8 +33,8 @@ PRONUNCIAS = {
     "CNPJ": "cê ene pê jota", "CPF": "cê pê efe", "IRPF": "i érre pê efe", "IRPJ": "i érre pê jota",
     "CSLL": "cê esse ele ele", "MEI": "mei", "NFS-e": "nota fiscal de serviço eletrônica",
     "NF-e": "nota fiscal eletrônica", "LC": "Lei Complementar", "EC": "Emenda Constitucional",
-    "IA": "i á", "BPO": "bê pê ó", "eSocial": "i social", "DAS": "dê á esse", "PGDAS-D": "pê gê dê á esse dê",
-    "SPED": "espedi", "CGIBS": "cê gê i bê esse", "IVA": "i vê á", "ZFM": "zê efe eme",
+    "IA": "i á", "BPO": "bê pê ó", "eSocial": "i social", "DAS": "dáz", "DAS-MEI": "dáz mei", "DASN": "dáz ene", "PGDAS-D": "pê gê dê á esse dê",
+    "SPED": "espede", "SPEDs": "espedes", "EFD": "é efe dê", "ECD": "é cê dê", "ECF": "é cê efe", "CGIBS": "cê gê i bê esse", "IVA": "i vê á", "ZFM": "zê efe eme",
     "CRC": "cê érre cê", "CGSN": "cê gê esse ene", "CPP": "cê pê pê", "FGTS": "efe gê tê esse", "FS12": "efe esse doze", "INSS": "i ene esse esse", "DRE": "dê érre é", "NCM": "ene cê eme", "CNAE": "cê ene á é", "DCTFWeb": "dê cê tê efe web", "WhatsApp": "uatsápi", "ChatGPT": "tchat gê pê tê",
 }
 
@@ -134,6 +134,55 @@ def motor_disponivel() -> str:
 _KOKORO = {}
 
 
+def _oracoes(frase: str, alvo=11, minimo=5) -> list[str]:
+    """Divide frases longas nas vírgulas, em trechos de 5 a ~16 palavras, para a voz respirar como uma pessoa."""
+    if len(frase.split()) <= 15:
+        return [frase]
+    blocos = re.split(r"(?<=[,;:])\s+", frase)
+    out, atual = [], ""
+    for i, b in enumerate(blocos):
+        cand = (atual + " " + b).strip()
+        resto = " ".join(blocos[i + 1:]).split()
+        if atual and len(atual.split()) >= alvo - 3 and len(b.split()) >= 1 and len(resto) >= minimo - 1 and len(cand.split()) > alvo + 2:
+            out.append(atual)
+            atual = b
+        else:
+            atual = cand
+    if atual:
+        out.append(atual)
+    # junta pedaços muito curtos (soam picotados)
+    ok = []
+    for o in out:
+        if ok and len(o.split()) < minimo:
+            ok[-1] = ok[-1] + " " + o
+        else:
+            ok.append(o)
+    if len(ok) > 1 and len(ok[0].split()) < minimo:
+        ok = [ok[0] + " " + ok[1]] + ok[2:]
+    # segunda passada: trechos ainda longos (>18 palavras) são divididos na vírgula mais central
+    final = []
+    for o in ok:
+        if len(o.split()) > 18:
+            pts = [m.end() for m in re.finditer(r"[,;:]\s", o)]
+            pts = [x for x in pts if len(o[:x].split()) >= minimo and len(o[x:].split()) >= minimo]
+            if pts:
+                meio = len(o) / 2
+                x = min(pts, key=lambda v: abs(v - meio))
+                final += [o[:x].strip(), o[x:].strip()]
+                continue
+        final.append(o)
+    return final
+
+
+def _suavizar_bordas(a: np.ndarray, sr: int, ms=8) -> np.ndarray:
+    n = int(sr * ms / 1000)
+    if len(a) > 2 * n:
+        a = a.copy()
+        a[:n] *= np.linspace(0, 1, n)
+        a[-n:] *= np.linspace(1, 0, n)
+    return a
+
+
 def _kokoro(texto, saida: Path, vel):
     from kokoro_onnx import Kokoro
     if "k" not in _KOKORO:
@@ -142,15 +191,25 @@ def _kokoro(texto, saida: Path, vel):
     voz = _config_voz().get("kokoro_voz", "pf_dora")
     partes = [x.strip() for x in re.split(r"(?<=[.!?])\s+", texto) if x.strip()]
     blocos, sr = [], 24000
-    for i, parte in enumerate(partes or [texto]):
-        # variação mínima e determinística de ritmo por frase (evita a cadência de "máquina")
-        var = 1.0 + (((i * 37 + len(parte)) % 7) - 3) * 0.008
-        if parte.endswith("?"):
-            var *= 0.97
-        a, sr = _KOKORO["k"].create(parte, voice=voz, speed=float(min(max(vel * var, 0.6), 1.5)), lang="pt-br")
-        blocos.append(np.asarray(a, dtype=np.float32))
-        pausa = 0.40 if parte.endswith("?") else 0.32 if parte.endswith((".", "!")) else 0.15
-        blocos.append(np.zeros(int(sr * pausa), dtype=np.float32))
+    humanizar = bool(_config_voz().get("humanizar", True))
+    k = 0
+    for parte in partes or [texto]:
+        oracoes = _oracoes(parte) if humanizar else [parte]
+        for j, ora in enumerate(oracoes):
+            ultima = j == len(oracoes) - 1
+            # variação mínima e determinística de ritmo (evita a cadência de "máquina")
+            var = 1.0 + (((k * 37 + len(ora)) % 7) - 3) * 0.008
+            k += 1
+            if ora.endswith("?"):
+                var *= 0.97
+            a, sr = _KOKORO["k"].create(ora, voice=voz, speed=float(min(max(vel * var, 0.6), 1.5)), lang="pt-br")
+            a = np.asarray(a, dtype=np.float32)
+            blocos.append(_suavizar_bordas(a, sr))
+            if ultima:
+                pausa = 0.42 if ora.endswith("?") else 0.34 if ora.endswith((".", "!")) else 0.15
+            else:
+                pausa = 0.20 if ora.endswith((";", ":")) else 0.17
+            blocos.append(np.zeros(int(sr * pausa), dtype=np.float32))
     a = np.concatenate(blocos)
     with wave.open(str(saida), "wb") as w:
         w.setnchannels(1)
@@ -221,10 +280,18 @@ def _ler_wav(arq: Path) -> tuple[np.ndarray, int]:
     return a, sr
 
 
+def _sala() -> str:
+    """Reflexões muito curtas e discretas: tiram a sensação de voz 'seca' de estúdio de síntese."""
+    g = float(_config_voz().get("sala", 0.10))
+    if g <= 0:
+        return ""
+    return f"aecho=0.85:0.88:28|53:{g:.2f}|{g * 0.6:.2f},"
+
+
 def _para_44k(origem: Path, destino: Path):
     # filtro suave: corta graves inúteis, calor leve na voz, compressão gentil e volume uniforme entre cenas
     filtro = ("highpass=f=70,equalizer=f=180:t=q:w=1.0:g=1.5,equalizer=f=7500:t=q:w=1.5:g=-1.5,"
-              "acompressor=threshold=0.125:ratio=2.2:attack=8:release=120,loudnorm=I=-17:TP=-2:LRA=9")
+              "acompressor=threshold=0.125:ratio=2.2:attack=8:release=120," + _sala() + "loudnorm=I=-17:TP=-2:LRA=9")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(origem), "-af", filtro, "-ar", str(SR_PADRAO),
                     "-ac", "1", "-c:a", "pcm_s16le", str(destino)], check=True)
 
@@ -235,7 +302,7 @@ def sintetizar(texto: str, destino: Path, velocidade: float = 1.0, motor: str | 
     if motor == "nenhum":
         raise RuntimeError("Nenhum motor de voz disponível. Execute o instalador para baixar a voz.")
     fala = preparar_fala(texto)
-    chave = hashlib.sha1(f"v3|{motor}|{velocidade:.3f}|{fala}|{modelo_piper()}|{_config_voz().get('kokoro_voz', '')}".encode()).hexdigest()[:16]
+    chave = hashlib.sha1(f"v4|{motor}|{_sala()}|{velocidade:.3f}|{fala}|{modelo_piper()}|{_config_voz().get('kokoro_voz', '')}".encode()).hexdigest()[:16]
     cache = destino.parent / f"voz_{chave}.wav"
     if not cache.exists():
         bruto = destino.parent / f"bruto_{chave}.wav"

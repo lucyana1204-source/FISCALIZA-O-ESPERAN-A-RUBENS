@@ -165,3 +165,10 @@ def test_anexos_lidos_por_extenso():
     assert f("Anexos I, II e III") == "Anexos um, dois e três"
     assert f("Anexo XIV") == "Anexo quatorze"
     assert f("inciso II") == "inciso dois"
+
+
+def test_pronuncia_sped_e_das():
+    f = V.preparar_fala
+    assert f("O SPED") == "O espede"
+    assert f("O DAS de dezembro") == "O dáz de dezembro"
+    assert f("as notas das empresas") == "as notas das empresas"  # preposição "das" não muda
