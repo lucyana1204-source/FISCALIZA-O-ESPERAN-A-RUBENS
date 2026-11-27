@@ -172,3 +172,7 @@ def test_pronuncia_sped_e_das():
     assert f("O SPED") == "O espede"
     assert f("O DAS de dezembro") == "O dáz de dezembro"
     assert f("as notas das empresas") == "as notas das empresas"  # preposição "das" não muda
+
+
+def test_fs12_lida_como_folha_de_salarios():
+    assert V.preparar_fala("o PGDAS-D pede a FS12") .endswith("pede a folha de salários dos últimos doze meses")

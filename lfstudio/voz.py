@@ -35,7 +35,7 @@ PRONUNCIAS = {
     "NF-e": "nota fiscal eletrônica", "LC": "Lei Complementar", "EC": "Emenda Constitucional",
     "IA": "i á", "BPO": "bê pê ó", "eSocial": "i social", "DAS": "dáz", "DAS-MEI": "dáz mei", "DASN": "dáz ene", "PGDAS-D": "pê gê dê á esse dê",
     "SPED": "espede", "SPEDs": "espedes", "EFD": "é efe dê", "ECD": "é cê dê", "ECF": "é cê efe", "CGIBS": "cê gê i bê esse", "IVA": "i vê á", "ZFM": "zê efe eme",
-    "CRC": "cê érre cê", "CGSN": "cê gê esse ene", "CPP": "cê pê pê", "FGTS": "efe gê tê esse", "FS12": "efe esse doze", "INSS": "i ene esse esse", "DRE": "dê érre é", "NCM": "ene cê eme", "CNAE": "cê ene á é", "DCTFWeb": "dê cê tê efe web", "WhatsApp": "uatsápi", "ChatGPT": "tchat gê pê tê",
+    "CRC": "cê érre cê", "CGSN": "cê gê esse ene", "CPP": "cê pê pê", "FGTS": "efe gê tê esse", "FS12": "folha de salários dos últimos doze meses", "INSS": "i ene esse esse", "DRE": "dê érre é", "NCM": "ene cê eme", "CNAE": "cê ene á é", "DCTFWeb": "dê cê tê efe web", "WhatsApp": "uatsápi", "ChatGPT": "tchat gê pê tê",
 }
 
 

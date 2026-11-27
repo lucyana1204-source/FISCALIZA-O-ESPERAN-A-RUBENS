@@ -21,7 +21,7 @@ Imagine uma loja que vendeu 12 mil reais. Até 31 de dezembro, recebeu 4 mil. Os
 [LISTA]
 titulo: O que muda no PGDAS-D
 itens: calendario:FS12 em novembro e dezembro de 2026; predio:Inclusive no comércio; escudo:Anexo I: informa a folha e continua no mesmo anexo
-Outra mudança começa em novembro. Em novembro e dezembro de 2026, o PGDAS-D pede a folha dos 12 meses anteriores, a FS12, para todas as atividades do Simples, inclusive o comércio. Se a loja é do Anexo I, informa a folha e continua no mesmo anexo.
+Outra mudança começa em novembro. Em novembro e dezembro de 2026, o PGDAS-D pede a FS12 para todas as atividades do Simples, inclusive o comércio. Se a loja é do Anexo I, informa a folha e continua no mesmo anexo.
 
 [TEXTO]
 titulo: A partir de janeiro de 2027
