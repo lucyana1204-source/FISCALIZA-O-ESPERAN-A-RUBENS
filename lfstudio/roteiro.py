@@ -63,9 +63,11 @@ def importar_texto(texto: str, tema: str = "", duracao: int = 45) -> dict:
     Formato texto: blocos separados por linha em branco. Cada bloco pode começar com [TIPO] e ter linhas
     `chave: valor`. Linhas sem chave viram narração. Linhas globais: TITULO:, DURACAO:, FONTE: norma | descrição | url | data.
     """
-    texto = texto.strip().lstrip("﻿")
+    texto = texto.strip().lstrip(chr(0xFEFF))
     if texto.startswith("{"):
         return M.normalizar(json.loads(texto))
+    if not re.search(r"^\[(\w+)\]", texto, re.M) and not re.search(r"^FONTE\s*:", texto, re.M):
+        return _importar_livre(texto, tema, duracao)
     p = M.projeto_vazio(tema, duracao)
     p["origem"] = "importado"
     p["fontes"] = []
@@ -240,3 +242,130 @@ def tem_afirmacao_legal(p: dict) -> bool:
         if TERMOS_LEGAIS.search(c.get("narracao", "")) or TERMOS_LEGAIS.search(c.get("titulo", "")):
             return True
     return False
+
+
+# ------------------------------------------------------------------ roteiro "livre" (estilo ChatGPT)
+_SECOES = [
+    (r"abertura|gancho|in[ií]cio|introdu[cç][ãa]o|primeiros segundos", "gancho"),
+    (r"fechamento|encerramento|conclus[ãa]o|cta|chamada( para a[cç][ãa]o)?|final", "cta"),
+    (r"legenda( do post)?|texto da legenda", "legenda"),
+    (r"hashtags?", "hashtags"),
+    (r"fontes?( oficiais)?|refer[eê]ncias( legais)?|base legal", "fontes"),
+    (r"observa[cç][õo]es?|aviso|nota|checklist|revis[ãa]o|sugest[õo]es?", "ignorar"),
+    (r"desenvolvimento|contexto|explica[cç][ãa]o|exemplo( pr[aá]tico)?|cena\s*\d+|bloco\s*\d+|parte\s*\d+|passo\s*\d+|ponto\s*\d+|roteiro", "texto"),
+]
+
+
+def _tipo_secao(linha: str):
+    l = re.sub(r"^[#*\s\d.)\-–—:]+", "", linha.strip())
+    l = re.sub(r"[*#:]+\s*$", "", l).strip()
+    l = re.sub(r"\s*[\(\[].*[\)\]]\s*$", "", l).strip().lower()
+    if not l or len(l) > 40 or l.endswith((".", "?", "!")):
+        return None
+    for rx, tipo in _SECOES:
+        if re.fullmatch(rf"(?:{rx})(?:\s*[-–—:]\s*.*)?", l):
+            return tipo
+    return None
+
+
+def _limpar(l: str) -> str:
+    l = l.replace("“", "").replace("”", "").replace("\"", "").replace("**", "").replace("__", "")
+    l = re.sub(r"^\s*[#>]+\s*", "", l)
+    l = re.sub(r"^\s*[-*•]\s+", "", l)
+    return l.strip()
+
+
+def _dividir(par: str, max_pal=42) -> list[str]:
+    frases = re.split(r"(?<=[.!?])\s+", par.strip())
+    out, atual = [], []
+    for f in frases:
+        if atual and len(" ".join(atual + [f]).split()) > max_pal:
+            out.append(" ".join(atual))
+            atual = []
+        atual.append(f)
+    if atual:
+        out.append(" ".join(atual))
+    return out
+
+
+def _importar_livre(texto: str, tema: str, duracao: int) -> dict:
+    p = M.projeto_vazio(tema, duracao)
+    p["origem"] = "importado"
+    secao, cur = "texto", []
+    secoes: list[tuple[str, list[str]]] = []
+
+    def fechar():
+        nonlocal cur
+        if cur:
+            secoes.append((secao, cur))
+        cur = []
+
+    for bruto in texto.splitlines():
+        lin = _limpar(bruto)
+        if not lin:
+            cur.append("")
+            continue
+        m = re.match(r"^(dura[cç][ãa]o( sugerida)?|tempo)\s*:\s*(.*)$", lin, re.I)
+        if m:
+            nums = [int(n) for n in re.findall(r"\d+", m.group(3))]
+            if nums:
+                p["duracao"] = min((15, 30, 45, 60, 90), key=lambda d: abs(d - max(nums)))
+            continue
+        m = re.match(r"^(texto de capa|t[ií]tulo( do reel| do v[ií]deo)?|capa)\s*:\s*(.+)$", lin, re.I)
+        if m:
+            p["titulo"] = m.group(3).strip()
+            continue
+        m = re.match(r"^(legenda|hashtags?)\s*:\s*(.+)$", lin, re.I)
+        if m:
+            if m.group(1).lower().startswith("hash"):
+                p["hashtags"] = re.findall(r"#\w+", m.group(2))
+            else:
+                p["legenda"] = m.group(2).strip()
+            continue
+        t = _tipo_secao(lin)
+        if t:
+            fechar()
+            secao = t
+            continue
+        cur.append(lin)
+    fechar()
+    for tipo, linhas in secoes:
+        corpo = "\n".join(linhas).strip()
+        if not corpo or tipo == "ignorar":
+            continue
+        if tipo == "legenda":
+            p["legenda"] = corpo
+        elif tipo == "hashtags":
+            p["hashtags"] = re.findall(r"#\w+", corpo)
+        elif tipo == "fontes":
+            for l in corpo.splitlines():
+                l = l.strip()
+                if not l:
+                    continue
+                url = re.search(r"https?://\S+", l)
+                norma = re.search(_PADROES["Norma"], l)
+                p["fontes"].append({"norma": (norma.group(0) if norma else l.split(" - ")[0].split(":")[0])[:60],
+                                    "descricao": re.sub(r"https?://\S+", "", l).strip(" -–:;")[:140],
+                                    "url": url.group(0).rstrip(".,;)") if url else "", "consulta": ""})
+        else:
+            for par in re.split(r"\n\s*\n", corpo):
+                par = " ".join(x.strip() for x in par.splitlines() if x.strip())
+                if not par:
+                    continue
+                for pedaco in (_dividir(par) if tipo != "cta" else [par]):
+                    c = M.cena_vazia(tipo if tipo in ("gancho", "cta") and not any(x["tipo"] == tipo for x in p["cenas"]) else "texto")
+                    c["narracao"] = pedaco
+                    c["titulo"] = _resumir(pedaco)
+                    if c["tipo"] == "cta":
+                        c["chamada"] = _resumir(pedaco, 80)
+                    p["cenas"].append(c)
+    if p["cenas"]:
+        if p["cenas"][0]["tipo"] != "gancho":
+            p["cenas"][0]["tipo"] = "gancho"
+        if p["cenas"][-1]["tipo"] != "cta" and len(p["cenas"]) > 2:
+            p["cenas"][-1]["tipo"] = "cta"
+            p["cenas"][-1]["chamada"] = _resumir(p["cenas"][-1]["narracao"], 80)
+        if not p["titulo"]:
+            p["titulo"] = p["cenas"][0]["titulo"]
+    p["tema"] = p["tema"] or p["titulo"]
+    return M.normalizar(p)

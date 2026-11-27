@@ -142,3 +142,14 @@ def test_pipeline_ponta_a_ponta_curto(tmp_path):
     assert (v["width"], v["height"]) == (270, 480)
     assert abs(float(v["duration"]) - float(a["duration"])) < 0.2
     assert abs(float(v["duration"]) - lt["total"]) < 0.2
+
+
+def test_importa_roteiro_livre_estilo_chatgpt():
+    t = ("Duração sugerida: 75 a 90 segundos\nTexto de capa: Vendeu em 2026?\n\nAbertura\n\n“Você vendeu a prazo?”\n\n"
+         "Desenvolvimento\n\n**Cena 1**\nA receita entra no mês da venda.\n\nFechamento\nFale com a Lucyana Figueira.\n\n"
+         "Fontes\n- LC 123/2006 https://www.planalto.gov.br/x\n\nHashtags: #DAS")
+    p = RT.importar_texto(t, "x", 45)
+    assert p["duracao"] == 90 and p["titulo"].startswith("Vendeu")
+    assert [c["tipo"] for c in p["cenas"]] == ["gancho", "texto", "cta"]
+    assert p["fontes"][0]["norma"] == "LC 123/2006" and p["hashtags"] == ["#DAS"]
+    assert not any("Abertura" in c["narracao"] or "Duração" in c["narracao"] for c in p["cenas"])
