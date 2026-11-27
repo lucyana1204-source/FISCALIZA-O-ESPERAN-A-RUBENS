@@ -1,0 +1,50 @@
+TITULO: O que muda na apuração do Simples Nacional?
+DURACAO: 90
+FONTE: Receita Federal — PGDAS-D e FS12 | Orientações da Receita sobre a apuração do Simples Nacional | https://www8.receita.fazenda.gov.br |
+HASHTAGS: #SimplesNacional #DAS #PGDASD #Contabilidade #ReformaTributaria
+
+[GANCHO]
+titulo: Vendeu em 2026 e só vai receber em 2027?
+destaque: 2026
+Vendeu a prazo em 2026 e só vai receber em 2027? Se você apura o Simples pelo regime de caixa, o imposto pode entrar no DAS de dezembro, antes de o dinheiro chegar.
+
+[TEXTO]
+titulo: Regime de caixa e o DAS de dezembro
+destaque: Regime de caixa • DAS de dezembro/2026
+Exemplo: uma loja vendeu 12 mil reais e recebeu 4 mil até 31 de dezembro. Os outros 8 mil entram na apuração de dezembro, mesmo com parcelas a vencer. Quando o cliente pagar em 2027, esse valor já terá sido tributado.
+
+[NUMERO]
+titulo: No exemplo da loja
+valor: 8.000
+prefixo: R$
+rotulo: a receber entram na apuração de dezembro
+São 8 mil reais a receber, tributados em dezembro.
+
+[LISTA]
+titulo: Outra mudança começa em novembro
+itens: calendario:Novembro e dezembro de 2026: o PGDAS-D pede a FS12; predio:Vale também para o comércio; escudo:Loja do Anexo I informa a folha e continua no mesmo anexo
+Outra mudança começa em novembro. Em novembro e dezembro de 2026, o PGDAS-D pede a folha dos 12 meses anteriores, a FS12, inclusive para o comércio. Loja do Anexo I informa a folha e continua no mesmo anexo.
+
+[LINHA_TEMPO]
+titulo: A janela da FS12
+marcos: Nov/2026 = Nov/2025 a out/2026; Dez/2026 = Dez/2025 a nov/2026
+A FS12 soma os 12 meses anteriores ao mês apurado. Para novembro de 2026, a janela vai de novembro de 2025 a outubro de 2026. Para dezembro, de dezembro de 2025 a novembro de 2026.
+
+[LISTA]
+titulo: O que entra na FS12
+itens: documento:Remunerações pagas pelo trabalho; moeda:Pró-labore; escudo:CPP e FGTS recolhidos; alerta:Distribuição de lucros fica fora
+Entram remunerações pelo trabalho, pró-labore, CPP e FGTS, conforme os critérios legais. Distribuição de lucros fica fora.
+
+[TEXTO]
+titulo: Fator R e IBS/CBS
+destaque: Os dados do PGDAS-D vão calcular as alíquotas de IBS e CBS
+O fator R continua para os serviços sujeitos a ele. E a Receita explica que os dados do PGDAS-D também serão usados para determinar as alíquotas efetivas de IBS e CBS nos documentos fiscais eletrônicos.
+
+[FONTE]
+titulo: Fontes oficiais consultadas
+As fontes e as datas de consulta estão na tela e na legenda.
+
+[CTA]
+titulo: Fale com quem entende
+chamada: Quer revisar o seu DAS de dezembro? Fale comigo.
+Quer revisar o seu DAS de dezembro? Fale com a Lucyana Figueira.

@@ -107,7 +107,7 @@ def numero(tela, c, t, dur, ctx):
         s = str(c.get("valor", ""))
     else:
         s = _fmt(v * prog_n, dec)
-    s = f"{c.get('prefixo','')}{s}{c.get('sufixo','')}"
+    s = f"{c.get('prefixo','')}{' ' if str(c.get('prefixo','')).strip()=='R$' else ''}{s}{c.get('sufixo','')}"
     cy = 760
     tela.caixa_arred((X0, cy - 270, X1, cy + 190), 40, fill=(255, 255, 255, int(20 * a)), outline=C.DOURADO + (int(220 * a),), largura=4)
     # largura reservada pelo valor final, para o número não "pular" durante a contagem
