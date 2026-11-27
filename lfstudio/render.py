@@ -35,18 +35,27 @@ def construir_linha_tempo(p: dict, pasta: Path, progresso=lambda *_: None) -> di
     for i, c in enumerate(p["cenas"]):
         progresso("voz", i / max(len(p["cenas"]), 1), f"Narrando cena {i + 1}/{len(p['cenas'])}")
         texto = (c.get("narracao") or "").strip()
-        if not texto:
+        proprio = None
+        if c.get("audio_proprio"):
+            arq = pasta / "audio_proprio" / Path(c["audio_proprio"]).name
+            if arq.exists():
+                proprio = arq
+        if not texto and not proprio:
             brutos.append(None)
             continue
-        r = V.sintetizar(texto, pasta / "voz.wav", vel)
+        if proprio:
+            r = V.preparar_audio_proprio(proprio, pasta)
+        else:
+            r = V.sintetizar(texto, pasta / "voz.wav", vel)
         a, sr = V._ler_wav(r["wav"])
         ini, fim, _ = V.limites_fala(a, sr)
-        brutos.append({"r": r, "a": a, "sr": sr, "ini": max(0.0, ini - 0.04), "fim": min(len(a) / sr, fim + 0.10), "texto": texto})
+        brutos.append({"r": r, "a": a, "sr": sr, "ini": max(0.0, ini - 0.04), "fim": min(len(a) / sr, fim + 0.10),
+                       "texto": texto, "proprio": bool(proprio)})
 
     def total(f=1.0):
         t = 0.0
         for b in brutos:
-            fala = ((b["fim"] - b["ini"]) / f) if b else 2.5
+            fala = ((b["fim"] - b["ini"]) / (1.0 if b["proprio"] else f)) if b else 2.5
             t += PRE + fala + POS
         return t + 0.8  # sobra na última cena
 
@@ -54,8 +63,9 @@ def construir_linha_tempo(p: dict, pasta: Path, progresso=lambda *_: None) -> di
     t0 = total()
     if t0 > alvo:
         sem_fala = sum(PRE + POS for _ in brutos) + 0.8
-        fala_tot = sum((b["fim"] - b["ini"]) for b in brutos if b)
-        folga = max(alvo - sem_fala, 1.0)
+        fala_tot = sum((b["fim"] - b["ini"]) for b in brutos if b and not b["proprio"])
+        fixo = sum((b["fim"] - b["ini"]) for b in brutos if b and b["proprio"])
+        folga = max(alvo - sem_fala - fixo, 1.0)
         fator = min(max(fala_tot / folga, 1.0), ACEL_MAX)
     cenas_t = []
     pos_acum = 0.0
@@ -66,11 +76,11 @@ def construir_linha_tempo(p: dict, pasta: Path, progresso=lambda *_: None) -> di
         ult = i == len(brutos) - 1
         if b:
             seg = b["a"][int(b["ini"] * b["sr"]): int(b["fim"] * b["sr"])]
-            if fator > 1.001:
+            if fator > 1.001 and not b["proprio"]:
                 seg = _atempo(seg, b["sr"], fator, pasta)
             fala = len(seg) / b["sr"]
             ap = np.concatenate([np.zeros(int(0.02 * b["sr"]), dtype=np.float32), seg])
-            palavras = V.tempos_palavras(b["texto"], seg, b["sr"])
+            palavras = V.tempos_palavras(b["texto"], seg, b["sr"]) if b["texto"] else []
         else:
             seg, fala, palavras, ap = np.zeros(0, dtype=np.float32), 2.5, [], np.zeros(0, dtype=np.float32)
         pre = PRE if i else 0.3
@@ -78,6 +88,7 @@ def construir_linha_tempo(p: dict, pasta: Path, progresso=lambda *_: None) -> di
         dur = pre + fala + pos
         cenas_t.append({
             "t0": pos_acum, "dur": dur, "pre": pre, "fala": fala,
+            "voz_propria": bool(b and b["proprio"]), "ritmo_pal_s": round(len(palavras) / fala, 2) if fala else 0,
             "palavras": [{"w": w["w"], "t0": pos_acum + pre + w["t0"], "t1": pos_acum + pre + w["t1"]} for w in palavras],
         })
         pedacos.append((pos_acum + pre, seg))
@@ -94,7 +105,7 @@ def construir_linha_tempo(p: dict, pasta: Path, progresso=lambda *_: None) -> di
     wav = pasta / "audio_final.wav"
     AU.salvar_wav(mix, wav)
     lt = {"cenas": cenas_t, "total": total_s, "alvo": alvo, "fator_velocidade": fator,
-          "motor_voz": next((b["r"]["motor"] for b in brutos if b), "nenhum"), "audio": str(wav)}
+          "motor_voz": ("voz própria + " if any(b and b["proprio"] for b in brutos) else "") + next((b["r"]["motor"] for b in brutos if b and not b["proprio"]), ""), "audio": str(wav)}
     (pasta / "linha_tempo.json").write_text(json.dumps(lt, ensure_ascii=False, indent=1), encoding="utf-8")
     return lt
 

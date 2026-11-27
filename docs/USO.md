@@ -49,6 +49,11 @@ Edite título na tela, narração e campos de cada cena. Use ↑ ↓ para reorde
 **Salvar na biblioteca** para reaproveitar a cena depois. Cadastre as **Fontes oficiais** no fim da página.
 O salvamento é automático.
 
+### Sua própria voz (opcional)
+Em cada cena da aba 2 há o bloco **Voz desta cena**: **● Gravar agora** (microfone do computador, permita o acesso
+no navegador), **Enviar arquivo de áudio** (MP3, WAV, M4A etc.) e **Voltar à voz do sistema**. Veja [VOZES.md](VOZES.md).
+Leia exatamente o texto da narração da cena; a legenda segue esse texto.
+
 ## 3. Prévia
 Gera quadros-chave (rápido) e um vídeo em meia resolução com a marca "PRÉVIA — NÃO APROVADO". Mostra narração,
 legendas e animações exatas. Refaça a prévia após cada edição.

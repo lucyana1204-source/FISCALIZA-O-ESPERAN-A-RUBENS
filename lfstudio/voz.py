@@ -404,3 +404,19 @@ def tempos_palavras(texto: str, a: np.ndarray, sr: int) -> list[dict]:
             cur += d
         prev_idx, prev_t = idx, seg_fim.get(idx, t_fim)
     return res
+
+
+def preparar_audio_proprio(arquivo: Path, pasta: Path) -> dict:
+    """Converte qualquer áudio enviado (mp3, wav, m4a do iPhone, webm gravado no navegador...) para WAV 44,1 kHz mono,
+    só com limpeza suave (graves, compressão leve e volume uniforme). Não altera tom nem velocidade da voz."""
+    pasta.mkdir(parents=True, exist_ok=True)
+    chave = hashlib.sha1(arquivo.read_bytes()).hexdigest()[:16]
+    destino = pasta / f"proprio_{chave}.wav"
+    if not destino.exists():
+        filtro = "highpass=f=70,acompressor=threshold=0.125:ratio=2.0:attack=8:release=120,loudnorm=I=-17:TP=-2:LRA=9"
+        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(arquivo), "-vn", "-af", filtro, "-ar", str(SR_PADRAO),
+                            "-ac", "1", "-c:a", "pcm_s16le", str(destino)], capture_output=True, text=True)
+        if r.returncode != 0 or not destino.exists():
+            raise RuntimeError(f"Não consegui ler o áudio '{arquivo.name}'. Envie MP3, WAV ou M4A. Detalhe: {r.stderr[-200:]}")
+    a, sr = _ler_wav(destino)
+    return {"wav": destino, "dur": len(a) / sr, "motor": "voz própria", "fala": ""}

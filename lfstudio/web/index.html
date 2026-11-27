@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse}th{background:var(--az3);color:var(--o
 .msg{padding:12px 16px;border-radius:8px;margin:10px 0}.msg.e{background:#5b1c1c}.msg.i{background:#1c3f66}
 .pend{border-left:4px solid #e05555;padding:8px 12px;margin:6px 0;background:#ffffff0d}.av{border-left:4px solid var(--ou);padding:8px 12px;margin:6px 0;background:#ffffff0d}
 small.h{color:var(--cz);display:block;margin-top:3px}.hide{display:none}
-.thumb{height:90px;border-radius:8px;border:1px solid var(--ou);margin:4px}
+.vozbox{margin-top:14px;padding:12px;border:1px dashed #35609c;border-radius:10px;background:#0d244733}.thumb{height:90px;border-radius:8px;border:1px solid var(--ou);margin:4px}
 </style></head><body>
 <header><h1>LF STUDIO DIGITAL</h1><small>Fábrica de Reels Contábeis e Tributários · Lucyana Figueira</small><span id="status" style="margin-left:auto"></span></header>
 <nav id="nav"></nav><main id="main"></main>
@@ -135,13 +135,27 @@ function desenharPend(){const L=pendencias(),b=$('#pend');if(!b)return;
 function desenharCenas(){desenharPend();const box=$('#cenas');box.innerHTML='';P.cenas.forEach((c,i)=>{const d=document.createElement('div');d.className='card cena';
  d.innerHTML=`<div class="top"><b>Cena ${i+1} · ${E.rotulos[c.tipo]}</b><select data-k="tipo" style="width:auto">${E.tipos.map(t=>`<option value="${t}" ${t==c.tipo?'selected':''}>${E.rotulos[t]}</option>`).join('')}</select>
  <button class="b s mini" data-a="up">↑</button><button class="b s mini" data-a="dn">↓</button><button class="b s mini" data-a="dup">Duplicar</button><button class="b s mini" data-a="lib">Salvar na biblioteca</button><button class="b r mini" data-a="del">✕</button></div>
- <label>Título na tela</label><input data-k="titulo" value="${esc(c.titulo)}"><label>Narração (texto falado e legendado)</label><textarea data-k="narracao">${esc(c.narracao)}</textarea>${campos(c,i)}`;
- d.oninput=d.onchange=e=>{if(e.target.dataset.k=='tipo'){c.tipo=e.target.value;Object.assign(c,Object.fromEntries(Object.entries(tipoBase(c.tipo)).filter(([k])=>!(k in c))));desenharCenas();salvarLogo();return}lerCena(d,i)};
- d.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;if(a=='up'&&i>0)[P.cenas[i-1],P.cenas[i]]=[P.cenas[i],P.cenas[i-1]];if(a=='dn'&&i<P.cenas.length-1)[P.cenas[i+1],P.cenas[i]]=[P.cenas[i],P.cenas[i+1]];
+ <label>Título na tela</label><input data-k="titulo" value="${esc(c.titulo)}"><label>Narração (texto falado e legendado)</label><textarea data-k="narracao">${esc(c.narracao)}</textarea>${campos(c,i)}
+ <div class="vozbox"><b>Voz desta cena:</b> ${c.audio_proprio?'<span class="tag ok">sua voz / áudio enviado</span>':'<span class="tag nt">voz do sistema</span>'}
+ ${c.audio_proprio?`<br><audio controls style="width:100%;margin-top:8px" src="/arquivos/${P.id}/audio_proprio/${esc(c.audio_proprio)}"></audio>`:''}
+ <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="b mini" data-a="rec">● Gravar agora</button>
+ <label class="b s mini" style="margin:0;cursor:pointer;text-transform:none">Enviar arquivo de áudio<input type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.webm" data-up="1" style="display:none"></label>
+ ${c.audio_proprio?'<button class="b r mini" data-a="rmaudio">Voltar à voz do sistema</button>':''}</div>
+ <small class="h">Leia exatamente o texto da narração acima: a legenda segue esse texto. Grave em lugar silencioso, com o celular ou o microfone a um palmo da boca.</small></div>`;
+ d.oninput=d.onchange=e=>{if(e.target.dataset.up){const f=e.target.files[0];if(f)enviarAudio(i,f,f.name);return}if(e.target.dataset.k=='tipo'){c.tipo=e.target.value;Object.assign(c,Object.fromEntries(Object.entries(tipoBase(c.tipo)).filter(([k])=>!(k in c))));desenharCenas();salvarLogo();return}lerCena(d,i)};
+ d.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;if(a=='rec'){gravar(i,e.target);return}if(a=='rmaudio'){clearTimeout(salvando);await api('projetos/'+P.id,'PUT',P);P=await api(`projetos/${P.id}/audio/${c.id}`,'DELETE');desenharCenas();return}if(a=='up'&&i>0)[P.cenas[i-1],P.cenas[i]]=[P.cenas[i],P.cenas[i-1]];if(a=='dn'&&i<P.cenas.length-1)[P.cenas[i+1],P.cenas[i]]=[P.cenas[i],P.cenas[i+1]];
   if(a=='dup'){const n=JSON.parse(JSON.stringify(c));n.id='c'+Date.now();P.cenas.splice(i+1,0,n)}if(a=='del'&&confirm('Excluir esta cena?'))P.cenas.splice(i,1);
   if(a=='lib'){const n=prompt('Nome da cena na biblioteca:',c.titulo||c.tipo);if(n){await api('biblioteca','POST',{nome:n,cena:c});msg('Cena salva na biblioteca.')}return}
   desenharCenas();salvarLogo()};box.appendChild(d)})}
 function tipoBase(t){const b={gancho:{destaque:''},texto:{destaque:'',itens:[]},numero:{valor:'0',prefixo:'',sufixo:'',rotulo:''},lista:{itens:[{icone:'check',texto:''}]},tabela:{colunas:['',''],linhas:[['','']]},grafico:{dados:[],sufixo:''},linha_tempo:{marcos:[]},comparativo:{esq_titulo:'Antes',dir_titulo:'Depois',esq:[],dir:[]},foto:{foto:'',frase:''},fonte:{},cta:{chamada:''}};return b[t]||{}}
+let rec=null;
+async function enviarAudio(i,blob,nome){try{const d=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(blob)});
+ clearTimeout(salvando);await api('projetos/'+P.id,'PUT',P);P=await api(`projetos/${P.id}/audio/${P.cenas[i].id}`,'POST',{nome,dados:d});desenharCenas();msg('Áudio da cena '+(i+1)+' enviado. Gere a prévia para ouvir no vídeo.')}catch(e){msg(e.message,'e')}}
+async function gravar(i,btn){if(rec){rec.stop();return}
+ let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){msg('Não consegui acessar o microfone. Permita o microfone no navegador (ícone de cadeado ao lado do endereço).','e');return}
+ const ch=[];rec=new MediaRecorder(st);rec.ondataavailable=e=>ch.push(e.data);
+ rec.onstop=async()=>{st.getTracks().forEach(t=>t.stop());const tp=rec.mimeType||'audio/webm';rec=null;const ext=tp.includes('mp4')?'.mp4':tp.includes('ogg')?'.ogg':'.webm';await enviarAudio(i,new Blob(ch,{type:tp}),'gravacao'+ext)};
+ rec.start();btn.textContent='■ Parar e salvar';btn.classList.add('r')}
 function addCena(){const t=$('#novoTipo').value;P.cenas.splice(P.cenas.length-(P.cenas.at(-1)?.tipo=='cta'?1:0),0,{id:'c'+Date.now(),tipo:t,narracao:'',titulo:'',...tipoBase(t)});desenharCenas();salvarLogo()}
 async function addBib(){const c=await api('biblioteca/'+$('#bib').value);P.cenas.splice(P.cenas.length-(P.cenas.at(-1)?.tipo=='cta'?1:0),0,c);desenharCenas();salvarLogo()}
 function desenharFontes(){const b=$('#fontes');b.innerHTML=P.fontes.map((f,i)=>`<div class="row" data-i="${i}" style="margin-bottom:8px"><input data-f="norma" placeholder="Norma (ex.: LC 214/2025)" value="${esc(f.norma)}"><input data-f="descricao" placeholder="Descrição" value="${esc(f.descricao)}" style="flex:2"><input data-f="url" placeholder="Link oficial" value="${esc(f.url)}" style="flex:2"><input data-f="consulta" placeholder="Consulta dd/mm/aaaa" value="${esc(f.consulta)}"><button class="b r mini" style="flex:0" data-x="${i}">✕</button></div>`).join('');

@@ -26,7 +26,7 @@ def hoje_br() -> str:
 
 
 def cena_vazia(tipo="texto") -> dict:
-    base = {"id": novo_id("c"), "tipo": tipo, "narracao": "", "titulo": "", "legenda_curta": ""}
+    base = {"id": novo_id("c"), "tipo": tipo, "narracao": "", "titulo": "", "legenda_curta": "", "audio_proprio": ""}
     extra = {
         "gancho": {"destaque": "", "subtitulo": ""},
         "texto": {"destaque": "", "itens": []},

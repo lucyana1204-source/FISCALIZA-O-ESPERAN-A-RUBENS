@@ -217,6 +217,34 @@ class H(BaseHTTPRequestHandler):
             if met == "DELETE":
                 PR.excluir(pid)
                 return self._json({"ok": True})
+        if acao == "audio" and len(seg) >= 3:
+            cid = re.sub(r"[^\w\-]", "", seg[2])
+            p = PR.carregar(pid)
+            c = next((x for x in p["cenas"] if x["id"] == cid), None)
+            if c is None:
+                return self._json({"erro": "cena não encontrada"}, 404)
+            pasta_a = PR.pasta(pid) / "audio_proprio"
+            if met == "POST":
+                b = self._corpo()
+                ext = Path(re.sub(r"[^\w.\-]", "_", b.get("nome", "audio.webm"))).suffix.lower()
+                if ext not in {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".opus", ".webm", ".flac", ".mp4", ".caf"}:
+                    return self._json({"erro": "Formato não aceito. Envie MP3, WAV, M4A, AAC, OGG ou WEBM."}, 400)
+                dados = base64.b64decode(b["dados"].split(",")[-1])
+                if len(dados) > 60 * 1024 * 1024:
+                    return self._json({"erro": "Arquivo grande demais (máximo 60 MB)."}, 400)
+                pasta_a.mkdir(parents=True, exist_ok=True)
+                nome = f"{cid}_{M.novo_id('a')[-8:]}{ext}"
+                (pasta_a / nome).write_bytes(dados)
+                try:
+                    V.preparar_audio_proprio(pasta_a / nome, PR.pasta(pid))  # valida agora, não na hora de renderizar
+                except RuntimeError as e:
+                    (pasta_a / nome).unlink(missing_ok=True)
+                    return self._json({"erro": str(e)}, 400)
+                c["audio_proprio"] = nome
+                return self._json(PR.salvar(p, f"áudio próprio enviado (cena {p['cenas'].index(c) + 1})"))
+            if met == "DELETE":
+                c["audio_proprio"] = ""
+                return self._json(PR.salvar(p, f"áudio próprio removido (cena {p['cenas'].index(c) + 1})"))
         if acao == "duplicar":
             return self._json(PR.duplicar(pid))
         if acao == "previa":

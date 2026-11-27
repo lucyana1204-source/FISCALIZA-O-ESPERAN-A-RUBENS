@@ -79,6 +79,9 @@ def revisar_roteiro(p: dict) -> list[dict]:
         r.append(_item("aviso", "marca", "Logotipo oficial não carregado (aba Marca). O vídeo usa um texto provisório no lugar."))
     if any(c["tipo"] == "foto" for c in cenas) and not any(C.PASTA_FOTOS.glob("*.*")):
         r.append(_item("aviso", "marca", "Cena de foto sem fotografia carregada (aba Marca). Aparece o monograma LF."))
+    usando = [str(i) for i, c in enumerate(cenas, 1) if c.get("audio_proprio")]
+    if usando:
+        r.append(_item("aviso", "voz", "Cenas com a sua voz: " + ", ".join(usando) + ". A legenda segue o texto da narração; mantenha o texto igual ao que você falou."))
     motor = V.motor_disponivel()
     if motor == "espeak":
         r.append(_item("aviso", "voz", "Voz de teste (espeak-ng). Rode o instalador para baixar a voz feminina neural (Kokoro)."))
@@ -133,6 +136,10 @@ def revisar_sincronia(p: dict, lt: dict) -> list[dict]:
             r.append(_item("aviso", "ritmo", f"Cena muito curta ({ct['dur']:.1f}s).", i))
         if ct["dur"] > 20:
             r.append(_item("aviso", "ritmo", f"Cena longa ({ct['dur']:.0f}s): a retenção cai. Divida em duas.", i))
+    for i, ct in enumerate(lt["cenas"], 1):
+        if ct.get("voz_propria") and ct["palavras"]:
+            if not (1.2 <= ct["ritmo_pal_s"] <= 4.6):
+                r.append(_item("aviso", "sincronia", f"Áudio próprio com ritmo incomum ({ct['ritmo_pal_s']} palavras/s). Confira se o texto da cena é o mesmo que você falou; a legenda segue o texto.", i))
     if lt["fator_velocidade"] > 1.03:
         r.append(_item("aviso", "ritmo", f"A fala precisou ser acelerada {lt['fator_velocidade']:.2f}× para caber em {lt['alvo']:.0f}s e ficará menos natural. Reduza o texto."))
     tol = max(2.0, lt["alvo"] * 0.08)

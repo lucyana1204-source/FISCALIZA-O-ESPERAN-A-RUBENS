@@ -176,3 +176,26 @@ def test_pronuncia_sped_e_das():
 
 def test_fs12_lida_como_folha_de_salarios():
     assert V.preparar_fala("o PGDAS-D pede a FS12") .endswith("pede a folha de salários dos últimos doze meses")
+
+
+@pytest.mark.skipif(not TEM_VOZ, reason="sem motor de voz/ffmpeg")
+def test_audio_proprio_substitui_voz_e_sincroniza(tmp_path):
+    import subprocess
+    # simula uma gravação do usuário: tom de 3 s com pausa no meio (m4a/mp3 também são aceitos pelo ffmpeg)
+    arq = tmp_path / "minha_voz.mp3"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=220:duration=1.6",
+                    "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-f", "lavfi", "-i", "sine=frequency=240:duration=1.6",
+                    "-filter_complex", "[0][1:a]concat=n=2:v=0:a=1[a];[a]atrim=0:1.9[b];[b][2]concat=n=2:v=0:a=1", str(arq)], check=True)
+    p = piloto()
+    p["cenas"] = [p["cenas"][0], p["cenas"][6]]
+    p = PR.salvar(p, "audio proprio")
+    pasta = PR.pasta(p["id"])
+    (pasta / "audio_proprio").mkdir(exist_ok=True)
+    (pasta / "audio_proprio" / "a1.mp3").write_bytes(arq.read_bytes())
+    p["cenas"][0]["audio_proprio"] = "a1.mp3"
+    lt = RD.construir_linha_tempo(p, pasta)
+    c0 = lt["cenas"][0]
+    assert c0["voz_propria"] and not lt["cenas"][1]["voz_propria"]
+    assert 3.0 < c0["fala"] < 4.0  # duração real da gravação, sem aceleração
+    assert "voz própria" in lt["motor_voz"]
+    assert all(b["t0"] >= a["t1"] - 1e-6 for a, b in zip(c0["palavras"], c0["palavras"][1:]))
