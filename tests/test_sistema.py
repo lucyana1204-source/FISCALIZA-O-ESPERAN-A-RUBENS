@@ -153,3 +153,15 @@ def test_importa_roteiro_livre_estilo_chatgpt():
     assert [c["tipo"] for c in p["cenas"]] == ["gancho", "texto", "cta"]
     assert p["fontes"][0]["norma"] == "LC 123/2006" and p["hashtags"] == ["#DAS"]
     assert not any("Abertura" in c["narracao"] or "Duração" in c["narracao"] for c in p["cenas"])
+
+
+def test_anexos_lidos_por_extenso():
+    f = V.preparar_fala
+    assert f("Anexo I") == "Anexo um"
+    assert f("Anexo II") == "Anexo dois"
+    assert f("Anexo III") == "Anexo três"
+    assert f("Anexo IV") == "Anexo quatro"
+    assert f("Anexo V") == "Anexo cinco"
+    assert f("Anexos I, II e III") == "Anexos um, dois e três"
+    assert f("Anexo XIV") == "Anexo quatorze"
+    assert f("inciso II") == "inciso dois"

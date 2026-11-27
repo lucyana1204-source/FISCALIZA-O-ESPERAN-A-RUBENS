@@ -48,6 +48,20 @@ def _carregar_pronuncias():
             pass
 
 
+_NUM = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze",
+        "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove", "vinte"]
+
+
+def _romano_falado(r: str) -> str:
+    """Converte algarismo romano em número falado (I -> um, II -> dois, XIV -> quatorze)."""
+    v = {"I": 1, "V": 5, "X": 10, "L": 50}
+    tot = 0
+    for i, ch in enumerate(r):
+        n = v[ch]
+        tot += -n if i + 1 < len(r) and v[r[i + 1]] > n else n
+    return _NUM[tot] if 0 < tot < len(_NUM) else str(tot)
+
+
 def preparar_fala(texto: str) -> str:
     """Converte o texto da tela em texto falado (siglas, %, R$, datas, barras)."""
     _carregar_pronuncias()
@@ -58,8 +72,8 @@ def preparar_fala(texto: str) -> str:
     t = re.sub(r"§\s*(\d)\s*[º°o]?", lambda m: "parágrafo " + ordm.get(m.group(1), m.group(1)), t)
     t = re.sub(r"\b[Aa]rts?\.\s*", "artigo ", t)
     t = re.sub(r"\bn[º°o]\.?\s*(?=\d)", "número ", t)
-    romanos = {"I": "um", "II": "dois", "III": "três", "IV": "quatro", "V": "cinco", "VI": "seis"}
-    t = re.sub(r"\b(Anexo|Anexos)\s+(VI|IV|V|III|II|I)\b", lambda m: m.group(1) + " " + romanos[m.group(2)], t)
+    t = re.sub(r"\b((?i:anexos?|incisos?|cap[ií]tulos?|t[ií]tulos?|se[cç][ãa]o|se[cç][õo]es))\s+((?:[IVXL]+)(?:\s*(?:,|e|a|ao|ou)\s*[IVXL]+\b)*)(?![\wÀ-ÿ])",
+               lambda m: m.group(1) + " " + re.sub(r"\b[IVXL]+\b", lambda r: _romano_falado(r.group(0)), m.group(2)), t)
     letras = {"A": "a", "B": "bê", "C": "cê", "D": "dê", "E": "é", "F": "efe"}
     t = re.sub(r"(\d)-([A-F])\b", lambda m: m.group(1) + " " + letras[m.group(2)], t)
     t = re.sub(r"(\d+),(\d+)\s*%", r"\1 vírgula \2 por cento", t)
