@@ -80,13 +80,6 @@ Ok "Voz instalada"
 Passo "5/5  Verificação e atalho"
 foreach ($d in "projetos", "assets\logo", "assets\fotos", "assets\musica") { New-Item -ItemType Directory -Force -Path $d | Out-Null }
 & .\.venv\Scripts\python.exe -m lfstudio diagnostico
-try {
-    $sh = New-Object -ComObject WScript.Shell
-    $lnk = $sh.CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\LF STUDIO DIGITAL.lnk")
-    $lnk.TargetPath = Join-Path $raiz "INICIAR.bat"
-    $lnk.WorkingDirectory = $raiz
-    $lnk.Save()
-    Ok "Atalho criado na Área de Trabalho"
-} catch { Write-Host "  (atalho não criado: use INICIAR.bat)" }
+try { & "$PSScriptRoot\criar_icone.ps1"; Ok "Ícone criado na Área de Trabalho e no Menu Iniciar" } catch { Write-Host "  (ícone não criado: rode CRIAR_ICONE.bat)" }
 
 Write-Host "`nINSTALAÇÃO CONCLUÍDA. Dê duplo clique em 'LF STUDIO DIGITAL' na Área de Trabalho (ou INICIAR.bat)." -ForegroundColor Cyan

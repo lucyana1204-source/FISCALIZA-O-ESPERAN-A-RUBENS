@@ -12,7 +12,7 @@
    2. baixa o FFmpeg para `ferramentas\ffmpeg` (gratuito);
    3. cria o ambiente isolado `.venv` e instala as bibliotecas;
    4. baixa a voz feminina Kokoro (cerca de 350 MB, uma vez);
-   5. roda o diagnóstico e cria o atalho **LF STUDIO DIGITAL** na Área de Trabalho.
+   5. roda o diagnóstico e cria o ícone **LF STUDIO DIGITAL** (azul e dourado) na Área de Trabalho e no Menu Iniciar. Se o ícone sumir, dê duplo clique em CRIAR_ICONE.bat.
 4. No final deve aparecer **TUDO PRONTO**.
 
 ## Primeiro uso
