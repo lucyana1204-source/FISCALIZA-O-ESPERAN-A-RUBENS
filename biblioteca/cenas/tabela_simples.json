@@ -1,0 +1,3 @@
+{"nome": "Tabela comparativa", "descricao": "Duas colunas, até 8 linhas.",
+ "cena": {"tipo": "tabela", "titulo": "Resumo", "colunas": ["Item", "Regra"], "linhas": [["[PREENCHER]", "[PREENCHER]"]],
+  "narracao": "[PREENCHER: narração da tabela.]"}}

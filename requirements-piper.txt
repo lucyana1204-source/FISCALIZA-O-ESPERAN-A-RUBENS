@@ -1,0 +1,2 @@
+# Opcional: motor Piper (GPL-3.0). As vozes pt-BR oficiais do Piper são masculinas.
+piper-tts>=1.2

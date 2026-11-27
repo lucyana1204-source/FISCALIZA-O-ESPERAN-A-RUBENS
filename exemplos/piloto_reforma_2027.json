@@ -1,0 +1,119 @@
+{
+  "titulo": "A importância do contador na Reforma Tributária de 2027",
+  "tema": "A importância do contador na Reforma Tributária de 2027",
+  "duracao": 60,
+  "origem": "piloto",
+  "mostrar_whatsapp": true,
+  "usar_musica": true,
+  "cenas": [
+    {
+      "tipo": "gancho",
+      "titulo": "2027 muda as regras do jogo",
+      "destaque": "2027",
+      "narracao": "Em 2027, a Reforma Tributária deixa de ser teste e entra de vez na rotina da sua empresa."
+    },
+    {
+      "tipo": "linha_tempo",
+      "titulo": "O calendário da transição",
+      "marcos": [
+        {
+          "data": "2026",
+          "texto": "Ano de teste da CBS e do IBS"
+        },
+        {
+          "data": "2027",
+          "texto": "CBS passa a valer; PIS e Cofins saem; começa o Imposto Seletivo"
+        },
+        {
+          "data": "2029–2032",
+          "texto": "IBS cresce; ICMS e ISS diminuem"
+        },
+        {
+          "data": "2033",
+          "texto": "Novo sistema completo"
+        }
+      ],
+      "narracao": "Em 2026, o teste. Em 2027, a CBS entra de verdade e PIS e Cofins saem de cena. De 2029 a 2032, o IBS cresce e ICMS e ISS diminuem. Em 2033, o novo sistema fica completo."
+    },
+    {
+      "tipo": "comparativo",
+      "titulo": "Os tributos sobre o consumo",
+      "esq_titulo": "Hoje",
+      "dir_titulo": "No novo modelo",
+      "esq": [
+        "PIS e Cofins",
+        "IPI",
+        "ICMS",
+        "ISS"
+      ],
+      "dir": [
+        "CBS (federal)",
+        "IBS (estados e municípios)",
+        "Imposto Seletivo"
+      ],
+      "narracao": "Hoje são PIS, Cofins, IPI, ICMS e ISS. No novo modelo, entram a CBS, o IBS e o Imposto Seletivo."
+    },
+    {
+      "tipo": "lista",
+      "titulo": "O que o contador faz por você",
+      "itens": [
+        {
+          "icone": "lupa",
+          "texto": "Enquadra cada produto e serviço na regra certa"
+        },
+        {
+          "icone": "engrenagem",
+          "texto": "Ajusta notas fiscais, sistema e rotina"
+        },
+        {
+          "icone": "moeda",
+          "texto": "Apura créditos e evita pagar a mais"
+        },
+        {
+          "icone": "documento",
+          "texto": "Acompanha a regulamentação que ainda muda"
+        }
+      ],
+      "narracao": "O contador enquadra cada produto, ajusta notas e sistemas, apura créditos para você não pagar a mais e acompanha as regras que ainda vão mudar."
+    },
+    {
+      "tipo": "foto",
+      "titulo": "Decidir com segurança",
+      "frase": "Não é só imposto novo. Muda a forma de precificar, comprar e vender.",
+      "narracao": "Não é só imposto novo. Muda a forma de precificar, comprar e vender."
+    },
+    {
+      "tipo": "fonte",
+      "titulo": "Fontes oficiais consultadas",
+      "narracao": "A base está na Emenda Constitucional 132 e na Lei Complementar 214 de 2025."
+    },
+    {
+      "tipo": "cta",
+      "titulo": "Fale com quem entende",
+      "chamada": "Quer saber o que muda no seu negócio? Fale comigo.",
+      "narracao": "Quer saber o que muda no seu negócio? Fale com a Lucyana Figueira."
+    }
+  ],
+  "fontes": [
+    {
+      "norma": "EC 132/2023",
+      "descricao": "Emenda Constitucional da Reforma Tributária do Consumo",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm",
+      "consulta": "PENDENTE — conferir"
+    },
+    {
+      "norma": "LC 214/2025",
+      "descricao": "Institui IBS, CBS e Imposto Seletivo e define o calendário da transição",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
+      "consulta": "PENDENTE — conferir"
+    }
+  ],
+  "hashtags": [
+    "#ReformaTributaria",
+    "#Contabilidade",
+    "#IBS",
+    "#CBS",
+    "#Tributario",
+    "#ContadorParaEmpresas"
+  ]
+}

@@ -1,0 +1,3 @@
+{"nome": "Gancho em pergunta", "descricao": "Abertura com pergunta direta. Troque o título e a narração.",
+ "cena": {"tipo": "gancho", "titulo": "Você sabe quanto imposto paga de verdade?", "destaque": "quanto imposto",
+  "narracao": "[PREENCHER: pergunta de abertura sobre o tema.]"}}

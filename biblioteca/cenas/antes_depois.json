@@ -1,0 +1,3 @@
+{"nome": "Comparativo antes e depois", "descricao": "Dois quadros empilhados com seta.",
+ "cena": {"tipo": "comparativo", "titulo": "O que muda", "esq_titulo": "Antes", "dir_titulo": "Depois",
+  "esq": ["[PREENCHER]"], "dir": ["[PREENCHER]"], "narracao": "[PREENCHER: compare a regra anterior e a atual.]"}}

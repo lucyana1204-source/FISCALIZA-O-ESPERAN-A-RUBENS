@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+projetos/*
+!projetos/.gitkeep
+ferramentas/
+voz/*.onnx
+voz/*.json
+*.tmp
+voz/*.bin

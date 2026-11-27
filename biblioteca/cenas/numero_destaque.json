@@ -1,0 +1,3 @@
+{"nome": "Número em destaque", "descricao": "Contador animado grande. Use só dado oficial, com fonte cadastrada.",
+ "cena": {"tipo": "numero", "titulo": "O número que importa", "valor": "0", "prefixo": "", "sufixo": "%", "rotulo": "[PREENCHER: o que o número representa]",
+  "narracao": "[PREENCHER: explique o número e cite a fonte.]"}}

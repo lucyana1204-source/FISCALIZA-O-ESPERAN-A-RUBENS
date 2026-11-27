@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>LF STUDIO DIGITAL</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--az:#0B1F3A;--az2:#12305A;--az3:#1C4278;--ou:#C9A24B;--ou2:#ECCC7C;--br:#fff;--cz:#BEC8D7}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#0a1a31;color:#fff}
+header{background:var(--az);border-bottom:3px solid var(--ou);padding:14px 28px;display:flex;align-items:center;gap:18px}
+header h1{font-size:20px;margin:0;color:var(--ou2);letter-spacing:.5px}header small{color:var(--cz)}
+nav{display:flex;gap:4px;background:var(--az2);padding:0 20px;flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--cz);padding:14px 18px;font:bold 14px Arial;cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:var(--ou2);border-color:var(--ou)}
+main{max-width:1180px;margin:0 auto;padding:24px}
+h2{color:var(--ou2);margin:0 0 14px;font-size:20px}h3{color:var(--ou2);margin:18px 0 8px;font-size:16px}
+.card{background:var(--az2);border:1px solid #2b4f86;border-radius:12px;padding:18px;margin-bottom:16px}
+label{display:block;font-size:12px;color:var(--cz);margin:10px 0 4px;font-weight:bold;text-transform:uppercase;letter-spacing:.4px}
+input,select,textarea{width:100%;background:#0d2447;border:1px solid #35609c;border-radius:8px;color:#fff;padding:10px;font:14px Arial}
+textarea{min-height:84px;resize:vertical;line-height:1.4}
+button.b{background:var(--ou);color:var(--az);border:0;border-radius:8px;padding:11px 20px;font:bold 14px Arial;cursor:pointer}
+button.b:hover{background:var(--ou2)}button.b.s{background:#2b4f86;color:#fff}button.b.r{background:#a02a2a;color:#fff}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:14px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.ok{background:#1f6b3a}.wn{background:#8a6d1a}.bl{background:#a02a2a}.nt{background:#35609c}
+.cena{border-left:5px solid var(--ou)}.cena .top{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.cena .top b{color:var(--ou2);flex:1}.mini{padding:6px 10px!important;font-size:12px!important}
+.quadros{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}.quadros img{height:340px;border-radius:10px;border:2px solid var(--ou)}
+video{max-height:78vh;border-radius:12px;border:2px solid var(--ou);background:#000}
+.barra{height:14px;background:#0d2447;border-radius:8px;overflow:hidden}.barra i{display:block;height:100%;background:var(--ou);width:0;transition:width .3s}
+table{width:100%;border-collapse:collapse}th{background:var(--az3);color:var(--ou2);text-align:left;padding:8px;font-size:13px}td{padding:8px;border-bottom:1px solid #2b4f86;font-size:13px}tr:nth-child(even) td{background:#ffffff0a}
+.msg{padding:12px 16px;border-radius:8px;margin:10px 0}.msg.e{background:#5b1c1c}.msg.i{background:#1c3f66}
+.pend{border-left:4px solid #e05555;padding:8px 12px;margin:6px 0;background:#ffffff0d}.av{border-left:4px solid var(--ou);padding:8px 12px;margin:6px 0;background:#ffffff0d}
+small.h{color:var(--cz);display:block;margin-top:3px}.hide{display:none}
+.thumb{height:90px;border-radius:8px;border:1px solid var(--ou);margin:4px}
+</style></head><body>
+<header><h1>LF STUDIO DIGITAL</h1><small>Fábrica de Reels Contábeis e Tributários · Lucyana Figueira</small><span id="status" style="margin-left:auto"></span></header>
+<nav id="nav"></nav><main id="main"></main>
+<script>
+const $=(s,r=document)=>r.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let E={}, P=null, aba='inicio', salvando=null, job=null;
+const ABAS=[['inicio','1. Novo / Projetos'],['roteiro','2. Roteiro e cenas'],['previa','3. Prévia'],['revisao','4. Revisão e aprovação'],['publicacao','5. Publicação'],['historico','Histórico'],['marca','Marca']];
+async function api(u,m='GET',b){const r=await fetch('/api/'+u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});const j=await r.json();if(!r.ok)throw new Error(j.erro||'Erro');return j}
+function nav(){ $('#nav').innerHTML=ABAS.map(([k,t])=>`<button class="${k==aba?'on':''}" onclick="ir('${k}')">${t}</button>`).join('')}
+async function ir(a){aba=a;nav();await render()}
+function msg(t,tipo='i'){const d=document.createElement('div');d.className='msg '+tipo;d.textContent=t;$('#main').prepend(d);setTimeout(()=>d.remove(),9000)}
+async function init(){E=await api('estado');const ok=E.ffmpeg;$('#status').innerHTML=`<span class="tag ${ok?'ok':'bl'}">FFmpeg ${ok?'OK':'ausente'}</span> <span class="tag ${E.motor_voz=='piper'||E.motor_voz=='sapi'?'ok':'wn'}">Voz: ${E.motor_voz}</span>`;nav();await render()}
+async function carregar(id){P=await api('projetos/'+id)}
+function salvarLogo(){clearTimeout(salvando);salvando=setTimeout(async()=>{try{P=await api('projetos/'+P.id,'PUT',P);$('#salvo')&&($('#salvo').textContent='✔ salvo '+new Date().toLocaleTimeString())}catch(e){msg(e.message,'e')}},700)}
+
+async function render(){const m=$('#main');
+ if(aba=='inicio')return vInicio(m);
+ if(!P&&aba!='historico'&&aba!='marca'){m.innerHTML='<div class="card">Abra ou crie um projeto na aba “1. Novo / Projetos”.</div>';return}
+ ({roteiro:vRoteiro,previa:vPrevia,revisao:vRevisao,publicacao:vPublicacao,historico:vHistorico,marca:vMarca})[aba](m)}
+
+// ------------------------------------------------------------- INÍCIO
+async function vInicio(m){const l=await api('projetos');
+ m.innerHTML=`<div class="card"><h2>Criar Reel</h2>
+ <div class="row"><div style="flex:3"><label>Tema</label><input id="tema" placeholder="Ex.: Como o contador protege a sua empresa na Reforma Tributária"></div>
+ <div><label>Duração</label><select id="dur">${E.duracoes.map(d=>`<option ${d==45?'selected':''}>${d}</option>`).join('')}</select></div></div>
+ <label>Roteiro pronto (opcional — cole o texto revisado no ChatGPT ou um JSON)</label>
+ <textarea id="txt" style="min-height:170px" placeholder="Cole aqui o roteiro revisado. Veja o formato em docs/USO.md.
+Exemplo:
+FONTE: LC 214/2025 | Institui IBS e CBS | https://www.planalto.gov.br/... | 27/11/2026
+
+[GANCHO]
+titulo: Seu imposto vai mudar
+Em 2027 tudo muda. Você está preparado?
+
+Segundo parágrafo da narração, vira uma cena.
+"></textarea>
+ <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+ <button class="b" onclick="criar('texto')">Criar a partir do roteiro colado</button>
+ <button class="b s" onclick="criar('rascunho')">Gerar rascunho estrutural do tema</button>
+ <button class="b s" onclick="criar('piloto')">Abrir Reel piloto (Contador na Reforma 2027)</button></div>
+ <small class="h">O rascunho por tema traz apenas a estrutura e marcadores [PREENCHER]. O sistema não inventa legislação, alíquotas ou prazos: o conteúdo técnico vem do seu roteiro revisado.</small></div>
+ <div class="card"><h2>Projetos recentes</h2>${tabelaProjetos(l)}</div>`}
+function tabelaProjetos(l){if(!l.length)return'<p>Nenhum projeto ainda.</p>';
+ return `<table><tr><th>Título</th><th>Duração</th><th>Atualizado</th><th>Situação</th><th></th></tr>${l.map(p=>`<tr><td>${esc(p.titulo)}</td><td>${p.duracao}s</td><td>${esc(p.modificado_em||p.criado_em)}</td>
+ <td>${p.tem_final?'<span class="tag ok">final pronto</span>':p.aprovado?'<span class="tag ok">aprovado</span>':p.tem_previa?'<span class="tag nt">prévia</span>':'<span class="tag wn">rascunho</span>'}</td>
+ <td style="white-space:nowrap"><button class="b mini" onclick="abrir('${p.id}')">Abrir</button> <button class="b s mini" onclick="dup('${p.id}')">Duplicar</button> <button class="b r mini" onclick="del('${p.id}')">Excluir</button></td></tr>`).join('')}</table>`}
+async function criar(modo){try{P=await api('projetos','POST',{modo,tema:$('#tema').value,duracao:+$('#dur').value,texto:$('#txt').value});aba='roteiro';nav();render()}catch(e){msg(e.message,'e')}}
+async function abrir(id){await carregar(id);aba='roteiro';nav();render()}
+async function dup(id){await api('projetos/'+id+'/duplicar','POST');render()}
+async function del(id){if(confirm('Excluir este projeto e seus arquivos?')){await api('projetos/'+id,'DELETE');if(P&&P.id==id)P=null;render()}}
+
+// ------------------------------------------------------------- ROTEIRO
+const lines=a=>(a||[]).join('\n'), unl=s=>s.split('\n').map(x=>x.trim()).filter(Boolean);
+function campos(c,i){const t=c.tipo,f=(k,l,ph='')=>`<label>${l}</label><input data-k="${k}" value="${esc(c[k])}" placeholder="${ph}">`;
+ const ta=(k,l,v,ph)=>`<label>${l}</label><textarea data-k="${k}" data-fmt="1" placeholder="${ph||''}">${esc(v)}</textarea>`;
+ if(t=='gancho')return f('destaque','Palavra(s) em destaque dourado');
+ if(t=='texto')return f('destaque','Frase de destaque (caixa dourada)')+ta('itens','Tópicos (um por linha)',lines((c.itens||[]).map(x=>x.texto||x)));
+ if(t=='numero')return `<div class="row">${f('prefixo','Prefixo','R$')}${f('valor','Valor','0,9')}${f('sufixo','Sufixo','%')}</div>`+f('rotulo','Rótulo sob o número');
+ if(t=='lista')return ta('itens','Itens (um por linha; opcional “icone: texto”)',(c.itens||[]).map(x=>(x.icone||'check')+': '+(x.texto||'')).join('\n'),'check: Texto do item')+`<small class="h">Ícones: ${E.icones.join(', ')}</small>`;
+ if(t=='tabela')return `<label>Colunas (separe por |)</label><input data-k="colunas" data-fmt="1" value="${esc((c.colunas||[]).join(' | '))}">`+ta('linhas','Linhas (uma por linha; células separadas por |)',(c.linhas||[]).map(l=>l.join(' | ')).join('\n'));
+ if(t=='grafico')return ta('dados','Barras (rótulo = valor)',(c.dados||[]).map(d=>d.rotulo+' = '+d.valor).join('\n'))+f('sufixo','Sufixo do valor','%');
+ if(t=='linha_tempo')return ta('marcos','Marcos (data = texto)',(c.marcos||[]).map(m=>m.data+' = '+m.texto).join('\n'));
+ if(t=='comparativo')return `<div class="row">${f('esq_titulo','Título esquerda')}${f('dir_titulo','Título direita')}</div>`+ta('esq','Itens do primeiro quadro',lines(c.esq))+ta('dir','Itens do segundo quadro',lines(c.dir));
+ if(t=='foto')return `<label>Fotografia</label><select data-k="foto"><option value="">(primeira disponível)</option>${E.fotos.map(f=>`<option ${c.foto==f?'selected':''}>${esc(f)}</option>`).join('')}</select>`+f('frase','Frase sob a foto');
+ if(t=='cta')return f('chamada','Chamada final');
+ return '<small class="h">Usa as fontes cadastradas abaixo, no fim da página.</small>'}
+function lerCena(el,i){const c=P.cenas[i];el.querySelectorAll('[data-k]').forEach(x=>{const k=x.dataset.k,v=x.value;
+ if(!x.dataset.fmt){c[k]=v;return}
+ if(k=='itens')c.itens=c.tipo=='lista'?unl(v).map(l=>{const m=l.match(/^([a-z]+)\s*:\s*(.*)$/);return m&&E.icones.includes(m[1])?{icone:m[1],texto:m[2]}:{icone:'check',texto:l}}):unl(v);
+ else if(k=='colunas')c.colunas=v.split('|').map(s=>s.trim());
+ else if(k=='linhas')c.linhas=unl(v).map(l=>l.split('|').map(s=>s.trim()));
+ else if(k=='dados')c.dados=unl(v).map(l=>{const j=l.lastIndexOf('=');return{rotulo:l.slice(0,j).trim(),valor:parseFloat(l.slice(j+1).replace(/\./g,'').replace(',','.'))||0}});
+ else if(k=='marcos')c.marcos=unl(v).map(l=>{const j=l.indexOf('=');return{data:l.slice(0,j).trim(),texto:l.slice(j+1).trim()}});
+ else if(k=='esq'||k=='dir')c[k]=unl(v)});salvarLogo()}
+async function vRoteiro(m){const bib=await api('biblioteca');
+ m.innerHTML=`<div class="card"><div class="row"><div style="flex:3"><label>Título do Reel</label><input id="ptit" value="${esc(P.titulo)}"></div>
+ <div><label>Duração</label><select id="pdur">${E.duracoes.map(d=>`<option ${d==P.duracao?'selected':''}>${d}</option>`).join('')}</select></div>
+ <div><label>WhatsApp no fim</label><select id="pwa"><option value="1" ${P.mostrar_whatsapp?'selected':''}>Mostrar ${esc(E.marca.whatsapp)}</option><option value="0" ${!P.mostrar_whatsapp?'selected':''}>Ocultar</option></select></div>
+ <div><label>Música de fundo</label><select id="pmu"><option value="1" ${P.usar_musica?'selected':''}>Trilha suave</option><option value="0" ${!P.usar_musica?'selected':''}>Sem música</option></select></div></div>
+ <div id="salvo" style="margin-top:8px;color:var(--cz);font-size:12px"></div></div>
+ <div id="cenas"></div>
+ <div class="card"><h3>Adicionar cena</h3><div class="row"><div><label>Tipo novo</label><select id="novoTipo">${E.tipos.map(t=>`<option value="${t}">${E.rotulos[t]}</option>`).join('')}</select><br><br><button class="b s" onclick="addCena()">+ Cena em branco</button></div>
+ <div><label>Biblioteca de cenas</label><select id="bib">${bib.map(b=>`<option value="${b.arquivo}">${esc(b.nome)} (${b.tipo})</option>`).join('')}</select><br><br><button class="b s" onclick="addBib()">+ Inserir da biblioteca</button></div></div></div>
+ <div class="card"><h3>Fontes oficiais (obrigatório para conteúdo legal)</h3><div id="fontes"></div><button class="b s" onclick="addFonte()">+ Fonte</button>
+ <small class="h">Confira a norma no site oficial e informe a data da consulta (dd/mm/aaaa). Sem isso a versão final é bloqueada.</small></div>
+ <div style="display:flex;gap:10px;position:sticky;bottom:0;background:#0a1a31;padding:12px 0"><button class="b" onclick="ir('previa')">Gerar prévia →</button></div>`;
+ for(const [id,k,cv] of [['ptit','titulo',v=>v],['pdur','duracao',v=>+v],['pwa','mostrar_whatsapp',v=>v=='1'],['pmu','usar_musica',v=>v=='1']])$('#'+id).onchange=$('#'+id).oninput=e=>{P[k]=cv(e.target.value);salvarLogo()};
+ desenharCenas();desenharFontes()}
+function desenharCenas(){const box=$('#cenas');box.innerHTML='';P.cenas.forEach((c,i)=>{const d=document.createElement('div');d.className='card cena';
+ d.innerHTML=`<div class="top"><b>Cena ${i+1} · ${E.rotulos[c.tipo]}</b><select data-k="tipo" style="width:auto">${E.tipos.map(t=>`<option value="${t}" ${t==c.tipo?'selected':''}>${E.rotulos[t]}</option>`).join('')}</select>
+ <button class="b s mini" data-a="up">↑</button><button class="b s mini" data-a="dn">↓</button><button class="b s mini" data-a="dup">Duplicar</button><button class="b s mini" data-a="lib">Salvar na biblioteca</button><button class="b r mini" data-a="del">✕</button></div>
+ <label>Título na tela</label><input data-k="titulo" value="${esc(c.titulo)}"><label>Narração (texto falado e legendado)</label><textarea data-k="narracao">${esc(c.narracao)}</textarea>${campos(c,i)}`;
+ d.oninput=d.onchange=e=>{if(e.target.dataset.k=='tipo'){c.tipo=e.target.value;Object.assign(c,Object.fromEntries(Object.entries(tipoBase(c.tipo)).filter(([k])=>!(k in c))));desenharCenas();salvarLogo();return}lerCena(d,i)};
+ d.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;if(a=='up'&&i>0)[P.cenas[i-1],P.cenas[i]]=[P.cenas[i],P.cenas[i-1]];if(a=='dn'&&i<P.cenas.length-1)[P.cenas[i+1],P.cenas[i]]=[P.cenas[i],P.cenas[i+1]];
+  if(a=='dup'){const n=JSON.parse(JSON.stringify(c));n.id='c'+Date.now();P.cenas.splice(i+1,0,n)}if(a=='del'&&confirm('Excluir esta cena?'))P.cenas.splice(i,1);
+  if(a=='lib'){const n=prompt('Nome da cena na biblioteca:',c.titulo||c.tipo);if(n){await api('biblioteca','POST',{nome:n,cena:c});msg('Cena salva na biblioteca.')}return}
+  desenharCenas();salvarLogo()};box.appendChild(d)})}
+function tipoBase(t){const b={gancho:{destaque:''},texto:{destaque:'',itens:[]},numero:{valor:'0',prefixo:'',sufixo:'',rotulo:''},lista:{itens:[{icone:'check',texto:''}]},tabela:{colunas:['',''],linhas:[['','']]},grafico:{dados:[],sufixo:''},linha_tempo:{marcos:[]},comparativo:{esq_titulo:'Antes',dir_titulo:'Depois',esq:[],dir:[]},foto:{foto:'',frase:''},fonte:{},cta:{chamada:''}};return b[t]||{}}
+function addCena(){const t=$('#novoTipo').value;P.cenas.splice(P.cenas.length-(P.cenas.at(-1)?.tipo=='cta'?1:0),0,{id:'c'+Date.now(),tipo:t,narracao:'',titulo:'',...tipoBase(t)});desenharCenas();salvarLogo()}
+async function addBib(){const c=await api('biblioteca/'+$('#bib').value);P.cenas.splice(P.cenas.length-(P.cenas.at(-1)?.tipo=='cta'?1:0),0,c);desenharCenas();salvarLogo()}
+function desenharFontes(){const b=$('#fontes');b.innerHTML=P.fontes.map((f,i)=>`<div class="row" data-i="${i}" style="margin-bottom:8px"><input data-f="norma" placeholder="Norma (ex.: LC 214/2025)" value="${esc(f.norma)}"><input data-f="descricao" placeholder="Descrição" value="${esc(f.descricao)}" style="flex:2"><input data-f="url" placeholder="Link oficial" value="${esc(f.url)}" style="flex:2"><input data-f="consulta" placeholder="Consulta dd/mm/aaaa" value="${esc(f.consulta)}"><button class="b r mini" style="flex:0" data-x="${i}">✕</button></div>`).join('');
+ b.oninput=e=>{const r=e.target.closest('[data-i]');if(r&&e.target.dataset.f){P.fontes[+r.dataset.i][e.target.dataset.f]=e.target.value;salvarLogo()}};b.onclick=e=>{if(e.target.dataset.x!==undefined){P.fontes.splice(+e.target.dataset.x,1);desenharFontes();salvarLogo()}}}
+function addFonte(){P.fontes.push({norma:'',descricao:'',url:'',consulta:''});desenharFontes()}
+
+// ------------------------------------------------------------- JOB
+async function rodar(url,onfim){const r=await api(url,'POST');job=r.job;const box=$('#jobbox');box.innerHTML='<div class="barra"><i id="jb"></i></div><p id="jm"></p>';
+ const t=setInterval(async()=>{const j=await api('jobs/'+job);$('#jb').style.width=Math.round(j.fracao*100)+'%';$('#jm').textContent=j.msg;if(j.estado!='rodando'){clearInterval(t);if(j.estado=='erro')box.innerHTML=`<div class="msg e">${esc(j.erro)}</div>`;else{box.innerHTML='';onfim&&onfim(j)}}},700)}
+
+// ------------------------------------------------------------- PRÉVIA
+async function vPrevia(m){const q=await api(`projetos/${P.id}/quadros`);const tem=(await api('projetos')).find(x=>x.id==P.id)?.tem_previa;
+ m.innerHTML=`<div class="card"><h2>Pré-visualização</h2><p>A prévia usa meia resolução e leva a marca “PRÉVIA — NÃO APROVADO”. Ela mostra exatamente a animação, a narração e as legendas que serão exportadas.</p>
+ <button class="b" id="bp">${tem?'Gerar prévia novamente':'Gerar prévia'}</button> <small class="h">Depois de editar o roteiro, gere a prévia de novo.</small><div id="jobbox"></div></div>
+ ${q.length?`<div class="card"><h3>Quadros-chave por cena</h3><div class="quadros">${q.map(n=>`<img src="/arquivos/${P.id}/quadros/${n}?${Date.now()}">`).join('')}</div></div>`:''}
+ ${tem?`<div class="card"><h3>Vídeo</h3><video controls src="/arquivos/${P.id}/previa.mp4?${Date.now()}"></video></div>`:''}`;
+ $('#bp').onclick=()=>{$('#bp').disabled=true;rodar(`projetos/${P.id}/previa`,()=>vPrevia($('#main')))}}
+
+// ------------------------------------------------------------- REVISÃO
+async function vRevisao(m){const r=await api(`projetos/${P.id}/revisao`);const rev=r.revisao;await carregar(P.id);
+ const ap=P.aprovacao;
+ let h=`<div class="card"><h2>Revisão automática</h2>`;
+ if(!rev)h+='<div class="msg i">Gere a prévia primeiro (aba 3). A revisão verifica textos cortados, sincronia, fontes e duração.</div>';
+ else{if(!r.atualizada)h+='<div class="msg e">Há edições depois da última prévia. Gere a prévia novamente para atualizar a revisão e poder aprovar.</div>';
+  h+=`<p>Gerada em ${esc(rev.gerado_em)} · duração real ${rev.duracao_real}s · voz: ${esc(rev.voz)}</p>`;
+  h+=`<h3>Pendências que bloqueiam a versão final (${rev.bloqueios.length})</h3>`+(rev.bloqueios.map(i=>`<div class="pend"><b>${esc(i.area)}</b>${i.cena?' · cena '+i.cena:''}: ${esc(i.msg)}</div>`).join('')||'<span class="tag ok">nenhuma</span>');
+  h+=`<h3>Avisos (${rev.avisos.length})</h3>`+(rev.avisos.map(i=>`<div class="av"><b>${esc(i.area)}</b>${i.cena?' · cena '+i.cena:''}: ${esc(i.msg)}</div>`).join('')||'<span class="tag ok">nenhum</span>')}
+ h+='</div>';
+ h+=`<div class="card"><h2>Checklist de conferência legal</h2><p>Confira cada item abaixo na fonte oficial antes de aprovar. O sistema não valida o conteúdo técnico: ele só lista tudo o que precisa de olhar humano.</p>
+ <table><tr><th>Cena</th><th>Tipo</th><th>Trecho</th><th>Onde</th><th>Conferido</th></tr>${r.checklist.map(i=>`<tr><td>${i.cena}</td><td>${esc(i.tipo)}</td><td><b>${esc(i.trecho)}</b></td><td>${esc(i.origem)}</td><td><input type="checkbox" style="width:auto"></td></tr>`).join('')||'<tr><td colspan=5>Nenhum número, data ou norma detectado.</td></tr>'}</table></div>`;
+ h+=`<div class="card"><h2>Aprovação humana</h2>`;
+ if(ap.aprovado)h+=`<div class="msg i">✔ Aprovado por <b>${esc(ap.por)}</b> em ${esc(ap.data)}. Qualquer edição cancela a aprovação.</div><button class="b r" onclick="revogar()">Revogar aprovação</button> <button class="b" id="bf">Renderizar versão final (MP4 1080×1920)</button><div id="jobbox"></div><div id="saidas"></div>`;
+ else h+=`<p>Declaro que revisei o conteúdo, as referências legais, as datas e os valores, e que o vídeo pode ser publicado.</p><div class="row"><input id="quem" placeholder="Nome de quem aprova" value="Lucyana Figueira"><button class="b" id="ba" ${!rev||!r.atualizada||rev.bloqueios.length?'disabled':''}>Aprovar este roteiro</button></div><div id="jobbox"></div>`;
+ h+='</div>';m.innerHTML=h;
+ if($('#ba'))$('#ba').onclick=async()=>{try{await api(`projetos/${P.id}/aprovar`,'POST',{nome:$('#quem').value});vRevisao(m)}catch(e){msg(e.message,'e')}};
+ if($('#bf')){$('#bf').onclick=()=>{$('#bf').disabled=true;rodar(`projetos/${P.id}/final`,()=>{msg('Reel final pronto!');mostrarSaidas()})};mostrarSaidas()}}
+async function revogar(){await api(`projetos/${P.id}/revogar`,'POST');ir('revisao')}
+async function mostrarSaidas(){const s=await api(`projetos/${P.id}/saidas`);if(!s.length||!$('#saidas'))return;$('#saidas').innerHTML=`<h3>Arquivos finais</h3><p>${s.map(n=>`<a style="color:var(--ou2)" href="/arquivos/${P.id}/saida/${n}" target="_blank">${n}</a>`).join(' · ')}</p>${s.includes('reel.mp4')?`<video controls src="/arquivos/${P.id}/saida/reel.mp4?${Date.now()}"></video>`:''}<p>Pasta no computador: <code>projetos/${P.id}/saida</code></p>`}
+
+// ------------------------------------------------------------- PUBLICAÇÃO
+async function vPublicacao(m){const p=await api(`projetos/${P.id}/publicacao`);
+ m.innerHTML=`<div class="card"><h2>Legenda do post</h2><textarea id="leg" style="min-height:330px">${esc(p.legenda)}</textarea><small class="h">Editável. Será salva em legenda.txt na renderização final.</small></div>
+ <div class="card"><h3>Hashtags sugeridas</h3><p>${p.hashtags.map(esc).join(' ')}</p><h3>SEO</h3><table><tr><td>Título</td><td>${esc(p.seo.titulo_seo)}</td></tr><tr><td>Descrição curta</td><td>${esc(p.seo.descricao_curta)}</td></tr><tr><td>Palavras-chave</td><td>${esc(p.seo.palavras_chave.join(', '))}</td></tr><tr><td>Texto alternativo</td><td>${esc(p.seo.texto_alternativo)}</td></tr><tr><td>Horário sugerido</td><td>${esc(p.seo.melhor_horario_sugerido)}</td></tr></table></div>`;
+ $('#leg').oninput=e=>{P.legenda=e.target.value;salvarLogo()}}
+
+// ------------------------------------------------------------- HISTÓRICO
+async function vHistorico(m){const l=await api('projetos');m.innerHTML=`<div class="card"><h2>Histórico de projetos</h2>${tabelaProjetos(l)}</div>`+(P?`<div class="card"><h3>Registro do projeto atual</h3><table>${(P.historico||[]).slice().reverse().map(h=>`<tr><td>${esc(h.quando)}</td><td>${esc(h.evento)}</td></tr>`).join('')}</table></div>`:'')}
+
+// ------------------------------------------------------------- MARCA
+async function vMarca(m){E=await api('estado');
+ m.innerHTML=`<div class="card"><h2>Logotipo oficial estendido</h2><p>PNG com fundo transparente, de preferência horizontal. Aparece no topo de todos os quadros e no encerramento.</p>
+ ${E.logos.map(n=>`<img class="thumb" src="/marca/logo/${n}" style="background:#0B1F3A;padding:6px">`).join('')||'<p><span class="tag wn">Nenhum logotipo carregado</span></p>'}
+ <br><input type="file" id="flogo" accept="image/*"></div>
+ <div class="card"><h2>Fotografias originais</h2><p>O sistema só redimensiona na mesma proporção e recorta as bordas. Nenhum filtro, retoque ou deformação é aplicado.</p>
+ ${E.fotos.map(n=>`<span><img class="thumb" src="/marca/foto/${n}"><button class="b r mini" onclick="delFoto('${n}')">✕</button></span>`).join('')}
+ <br><input type="file" id="ffoto" accept="image/*" multiple></div>
+ <div class="card"><h2>Assinatura e avisos</h2><p><b>${esc(E.marca.assinatura)}</b></p><p>WhatsApp opcional: ${esc(E.marca.whatsapp)}</p><p>${esc(E.marca.aviso)}</p></div>`;
+ const up=async(tipo,f)=>{const d=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});await api('marca/'+tipo,'POST',{nome:f.name,dados:d})};
+ $('#flogo').onchange=async e=>{await up('logo',e.target.files[0]);vMarca(m)};$('#ffoto').onchange=async e=>{for(const f of e.target.files)await up('foto',f);vMarca(m)}}
+async function delFoto(n){await api('marca/foto/'+n,'DELETE');vMarca($('#main'))}
+init();
+</script></body></html>

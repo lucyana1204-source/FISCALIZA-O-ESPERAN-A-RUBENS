@@ -1,0 +1,309 @@
+"""Narração feminina em português do Brasil, 100% local.
+
+Ordem de preferência (a narração precisa ser FEMININA em pt-BR):
+  1. Kokoro-82M, voz pf_dora (neural, offline, licença Apache-2.0)
+  2. Microsoft Maria (SAPI do Windows, offline)
+  3. Piper (offline; as vozes pt-BR oficiais do Piper são masculinas: use só se tiver um modelo feminino)
+  4. espeak-ng (somente teste/desenvolvimento, voz robótica)
+Também calcula o tempo de cada palavra para a legenda.
+"""
+from __future__ import annotations
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import wave
+from pathlib import Path
+
+import numpy as np
+
+from . import config as C
+
+SR_PADRAO = 44100
+_PIPER_CACHE: dict = {}
+
+# Pronúncia de siglas e termos (editável pela usuária em voz/pronuncias.json)
+PRONUNCIAS = {
+    "CBS": "cê bê esse", "IBS": "i bê esse", "IS": "Imposto Seletivo", "ICMS": "i cê eme esse",
+    "ISS": "i esse esse", "IPI": "i pê i", "PIS": "pis", "COFINS": "cofins", "Cofins": "cofins",
+    "CNPJ": "cê ene pê jota", "CPF": "cê pê efe", "IRPF": "i érre pê efe", "IRPJ": "i érre pê jota",
+    "CSLL": "cê esse ele ele", "MEI": "mei", "NFS-e": "nota fiscal de serviço eletrônica",
+    "NF-e": "nota fiscal eletrônica", "LC": "Lei Complementar", "EC": "Emenda Constitucional",
+    "IA": "i á", "BPO": "bê pê ó", "eSocial": "i social", "DAS": "dê á esse", "PGDAS-D": "pê gê dê á esse dê",
+    "SPED": "espedi", "CGIBS": "cê gê i bê esse", "IVA": "i vê á", "ZFM": "zê efe eme",
+    "CRC": "cê érre cê", "WhatsApp": "uatsápi", "ChatGPT": "tchat gê pê tê",
+}
+
+
+def _carregar_pronuncias():
+    arq = C.PASTA_VOZ / "pronuncias.json"
+    if arq.exists():
+        try:
+            PRONUNCIAS.update(json.loads(arq.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+
+
+def preparar_fala(texto: str) -> str:
+    """Converte o texto da tela em texto falado (siglas, %, R$, datas, barras)."""
+    _carregar_pronuncias()
+    t = texto
+    for k in sorted(PRONUNCIAS, key=len, reverse=True):
+        t = re.sub(rf"(?<![\wÀ-ÿ]){re.escape(k)}(?![\wÀ-ÿ])", PRONUNCIAS[k], t)
+    t = re.sub(r"(\d+),(\d+)\s*%", r"\1 vírgula \2 por cento", t)
+    t = re.sub(r"(\d+)\s*%", r"\1 por cento", t)
+    t = re.sub(r"R\$\s*([\d.]+),(\d{2})", lambda m: f"{m.group(1).replace('.', '')} reais" + ("" if m.group(2) == "00" else f" e {int(m.group(2))} centavos"), t)
+    t = re.sub(r"R\$\s*([\d.]+)", lambda m: f"{m.group(1).replace('.', '')} reais", t)
+    t = re.sub(r"(\d)(\d{3})\b", r"\1\2", t)
+    t = re.sub(r"(\d+)/(\d{4})", r"\1 de \2", t)
+    t = re.sub(r"(\d)\s*[–—-]\s*(\d)", r"\1 a \2", t)
+    t = t.replace("×", " contra ").replace("&", " e ").replace("—", ", ").replace("–", ", ")
+    t = re.sub(r"\s+", " ", t).strip()
+    return t
+
+
+# ------------------------------------------------------------------ motores
+def modelo_piper() -> Path | None:
+    for p in sorted(C.PASTA_VOZ.glob("*.onnx")):
+        return p
+    return None
+
+
+def _config_voz() -> dict:
+    arq = C.PASTA_VOZ / "config.json"
+    try:
+        return json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {}
+    except Exception:
+        return {}
+
+
+def modelo_kokoro():
+    m, v = C.PASTA_VOZ / "kokoro-v1.0.onnx", C.PASTA_VOZ / "voices-v1.0.bin"
+    return (m, v) if m.exists() and v.exists() else None
+
+
+def motor_disponivel() -> str:
+    pref = (os.environ.get("LFSTUDIO_MOTOR_VOZ") or _config_voz().get("motor", "")).lower()
+    if pref in ("kokoro", "piper", "sapi", "espeak"):
+        return pref
+    if modelo_kokoro() is not None:
+        try:
+            import kokoro_onnx  # noqa: F401
+            return "kokoro"
+        except Exception:
+            pass
+    if sys.platform.startswith("win"):
+        return "sapi"
+    if modelo_piper() is not None:
+        try:
+            import piper  # noqa: F401
+            return "piper"
+        except Exception:
+            pass
+    if shutil.which("espeak-ng"):
+        return "espeak"
+    return "nenhum"
+
+
+_KOKORO = {}
+
+
+def _kokoro(texto, saida: Path, vel):
+    from kokoro_onnx import Kokoro
+    if "k" not in _KOKORO:
+        m, v = modelo_kokoro()
+        _KOKORO["k"] = Kokoro(str(m), str(v))
+    voz = _config_voz().get("kokoro_voz", "pf_dora")
+    partes = [x.strip() for x in re.split(r"(?<=[.!?])\s+", texto) if x.strip()]
+    blocos, sr = [], 24000
+    for parte in partes or [texto]:
+        a, sr = _KOKORO["k"].create(parte, voice=voz, speed=float(min(max(vel, 0.6), 1.6)), lang="pt-br")
+        blocos.append(np.asarray(a, dtype=np.float32))
+        blocos.append(np.zeros(int(sr * 0.12), dtype=np.float32))
+    a = np.concatenate(blocos)
+    with wave.open(str(saida), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes((np.clip(a, -1, 1) * 32767).astype(np.int16).tobytes())
+
+
+def _piper(texto, saida: Path, vel):
+    modelo = modelo_piper()
+    try:
+        from piper import PiperVoice
+        from piper.config import SynthesisConfig
+        voz = _PIPER_CACHE.get(str(modelo))
+        if voz is None:
+            voz = _PIPER_CACHE[str(modelo)] = PiperVoice.load(str(modelo))
+        cfg = SynthesisConfig(length_scale=1.0 / max(vel, 0.5))
+        with wave.open(str(saida), "wb") as w:
+            voz.synthesize_wav(texto, w, syn_config=cfg)
+    except ImportError:
+        cmd = [sys.executable, "-m", "piper", "-m", str(modelo), "-f", str(saida),
+               "--length-scale", f"{1.0 / max(vel, 0.5):.3f}"]
+        subprocess.run(cmd, input=texto.encode("utf-8"), check=True, capture_output=True)
+
+
+_PS_SAPI = r"""
+Add-Type -AssemblyName System.Speech
+$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+$vs = $s.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -eq 'pt-BR' }
+$f = $vs | Where-Object { $_.VoiceInfo.Gender -eq 'Female' } | Select-Object -First 1
+if (-not $f) { $f = $vs | Select-Object -First 1 }
+if (-not $f) { Write-Error 'Nenhuma voz pt-BR instalada'; exit 2 }
+$s.SelectVoice($f.VoiceInfo.Name)
+$s.Rate = [int]$args[2]
+$s.SetOutputToWaveFile($args[1])
+$s.Speak([IO.File]::ReadAllText($args[0], [Text.Encoding]::UTF8))
+$s.Dispose()
+"""
+
+
+def _sapi(texto, saida: Path, vel):
+    d = Path(tempfile.mkdtemp())
+    (d / "t.txt").write_text(texto, encoding="utf-8")
+    (d / "s.ps1").write_text(_PS_SAPI, encoding="utf-8-sig")
+    rate = int(round((vel - 1.0) * 10))
+    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(d / "s.ps1"),
+                    str(d / "t.txt"), str(saida), str(rate)], check=True, capture_output=True)
+    shutil.rmtree(d, ignore_errors=True)
+
+
+def _espeak(texto, saida: Path, vel):
+    subprocess.run(["espeak-ng", "-v", "pt-br+f3", "-s", str(int(155 * vel)), "-p", "55", "-w", str(saida), texto],
+                   check=True, capture_output=True)
+
+
+def _ler_wav(arq: Path) -> tuple[np.ndarray, int]:
+    with wave.open(str(arq), "rb") as w:
+        sr, n, ch, sw = w.getframerate(), w.getnframes(), w.getnchannels(), w.getsampwidth()
+        raw = w.readframes(n)
+    dt = {1: np.uint8, 2: np.int16, 4: np.int32}[sw]
+    a = np.frombuffer(raw, dtype=dt).astype(np.float32)
+    if sw == 1:
+        a = (a - 128) / 128
+    else:
+        a /= float(2 ** (8 * sw - 1))
+    if ch > 1:
+        a = a.reshape(-1, ch).mean(axis=1)
+    return a, sr
+
+
+def _para_44k(origem: Path, destino: Path):
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(origem), "-ar", str(SR_PADRAO),
+                    "-ac", "1", "-c:a", "pcm_s16le", str(destino)], check=True)
+
+
+def sintetizar(texto: str, destino: Path, velocidade: float = 1.0, motor: str | None = None) -> dict:
+    """Gera WAV 44,1 kHz mono. Usa cache por conteúdo. Retorna {'wav','dur','motor'}."""
+    motor = motor or motor_disponivel()
+    if motor == "nenhum":
+        raise RuntimeError("Nenhum motor de voz disponível. Execute o instalador para baixar a voz.")
+    fala = preparar_fala(texto)
+    chave = hashlib.sha1(f"{motor}|{velocidade:.3f}|{fala}|{modelo_piper()}|{_config_voz().get('kokoro_voz', '')}".encode()).hexdigest()[:16]
+    cache = destino.parent / f"voz_{chave}.wav"
+    if not cache.exists():
+        bruto = destino.parent / f"bruto_{chave}.wav"
+        {"kokoro": _kokoro, "piper": _piper, "sapi": _sapi, "espeak": _espeak}[motor](fala, bruto, velocidade)
+        _para_44k(bruto, cache)
+        bruto.unlink(missing_ok=True)
+    a, sr = _ler_wav(cache)
+    return {"wav": cache, "dur": len(a) / sr, "motor": motor, "fala": fala}
+
+
+# ------------------------------------------------------------------ tempos das palavras
+def limites_fala(a: np.ndarray, sr: int, limiar=0.012):
+    """Início e fim da fala (corta silêncio das pontas) e pausas internas (>=140 ms)."""
+    jan = int(sr * 0.01)
+    n = len(a) // jan
+    if n == 0:
+        return 0.0, len(a) / sr, []
+    env = np.sqrt((a[: n * jan].reshape(n, jan) ** 2).mean(axis=1))
+    ativo = env > max(limiar, env.max() * 0.04)
+    idx = np.where(ativo)[0]
+    if len(idx) == 0:
+        return 0.0, len(a) / sr, []
+    ini, fim = idx[0] * 0.01, (idx[-1] + 1) * 0.01
+    pausas = []
+    i = idx[0]
+    while i <= idx[-1]:
+        if not ativo[i]:
+            j = i
+            while j <= idx[-1] and not ativo[j]:
+                j += 1
+            if (j - i) * 0.01 >= 0.14:
+                pausas.append((i * 0.01, j * 0.01))
+            i = j
+        else:
+            i += 1
+    return ini, fim, pausas
+
+
+def tempos_palavras(texto: str, a: np.ndarray, sr: int) -> list[dict]:
+    """Distribui as palavras do texto exibido sobre a fala real, ancorando nas pausas detectadas."""
+    palavras = texto.split()
+    if not palavras:
+        return []
+    ini, fim, pausas = limites_fala(a, sr)
+    pesos = []
+    for w in palavras:
+        sp = preparar_fala(w) or w
+        base = max(2, len(re.sub(r"\s", "", sp)))
+        if re.search(r"[.!?]$", w):
+            base += 0  # pausa tratada pelas âncoras
+        pesos.append(base)
+    # pausa estimada após pontuação
+    extra = [0.0] * len(palavras)
+    for i, w in enumerate(palavras):
+        if re.search(r"[.!?…]$", w):
+            extra[i] = 5.0
+        elif re.search(r"[,;:]$", w):
+            extra[i] = 2.5
+    tot = sum(pesos) + sum(extra)
+    dur = max(fim - ini, 0.1)
+    # fronteiras iniciais (fim de cada palavra, antes da pausa)
+    acum, fins = 0.0, []
+    for p_, e in zip(pesos, extra):
+        acum += p_
+        fins.append(ini + acum / tot * dur)
+        acum += e
+    # ancora: se há pausa detectada perto do fim previsto de uma palavra com pontuação, usa o início da pausa
+    ancoras = {}
+    usadas = set()
+    for i, w in enumerate(palavras[:-1]):
+        if extra[i] > 0:
+            melhor, dmin = None, 0.6
+            for k, (ps, pe) in enumerate(pausas):
+                if k in usadas:
+                    continue
+                d = abs(ps - fins[i])
+                if d < dmin:
+                    melhor, dmin = k, d
+            if melhor is not None:
+                usadas.add(melhor)
+                ancoras[i] = pausas[melhor]
+    # reparte linearmente entre âncoras
+    pontos = [(-1, ini)]
+    seg_fim = {}
+    for i in sorted(ancoras):
+        ps, pe = ancoras[i]
+        pontos.append((i, ps))
+        seg_fim[i] = pe
+    pontos.append((len(palavras) - 1, fim))
+    res = [None] * len(palavras)
+    prev_idx, prev_t = -1, ini
+    for (idx, t_fim) in pontos[1:]:
+        trecho = range(prev_idx + 1, idx + 1)
+        soma = sum(pesos[i] for i in trecho) or 1
+        cur = prev_t
+        for i in trecho:
+            d = pesos[i] / soma * (t_fim - prev_t)
+            res[i] = {"w": palavras[i], "t0": cur, "t1": cur + d}
+            cur += d
+        prev_idx, prev_t = idx, seg_fim.get(idx, t_fim)
+    return res

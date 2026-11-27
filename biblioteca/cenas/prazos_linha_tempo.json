@@ -1,0 +1,3 @@
+{"nome": "Linha do tempo de prazos", "descricao": "Até 5 marcos com datas oficiais.",
+ "cena": {"tipo": "linha_tempo", "titulo": "Prazos", "marcos": [{"data": "[data]", "texto": "[PREENCHER]"}, {"data": "[data]", "texto": "[PREENCHER]"}],
+  "narracao": "[PREENCHER: narração dos prazos.]"}}

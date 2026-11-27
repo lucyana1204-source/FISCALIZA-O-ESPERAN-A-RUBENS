@@ -1,0 +1,4 @@
+{"nome": "Lista de três pontos", "descricao": "Três itens com ícones, ritmo rápido.",
+ "cena": {"tipo": "lista", "titulo": "Três pontos de atenção",
+  "itens": [{"icone": "alerta", "texto": "[PREENCHER]"}, {"icone": "calendario", "texto": "[PREENCHER]"}, {"icone": "documento", "texto": "[PREENCHER]"}],
+  "narracao": "[PREENCHER: narração dos três pontos.]"}}

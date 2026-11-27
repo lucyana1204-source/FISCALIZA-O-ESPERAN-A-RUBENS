@@ -1,0 +1,92 @@
+# Instalador do LF STUDIO DIGITAL (Windows 10/11). Só usa ferramentas gratuitas e baixa tudo para esta pasta.
+$ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
+$raiz = Split-Path -Parent $PSScriptRoot
+Set-Location $raiz
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+function Passo($t) { Write-Host "`n=== $t" -ForegroundColor Yellow }
+function Ok($t) { Write-Host "  OK: $t" -ForegroundColor Green }
+function Baixar($url, $dest) {
+    Write-Host "  Baixando $url"
+    Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
+}
+
+Write-Host "LF STUDIO DIGITAL - instalação" -ForegroundColor Cyan
+Write-Host "Nada aqui gera custo: Python, FFmpeg e a voz Kokoro são gratuitos."
+
+# ---------- 1. Python ----------
+Passo "1/5  Python"
+function AcharPython {
+    foreach ($c in @("py -3.12", "py -3.11", "py -3.13", "py -3.10", "python")) {
+        try {
+            $partes = $c.Split(" ")
+            $v = & $partes[0] $partes[1..9] --version 2>$null
+            if ($LASTEXITCODE -eq 0 -and $v -match "Python 3\.(1[0-3])") { return $c }
+        } catch {}
+    }
+    return $null
+}
+$py = AcharPython
+if (-not $py) {
+    Write-Host "  Python 3.10-3.13 não encontrado. Instalando o Python 3.12 (gratuito) com o winget..."
+    winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements
+    $cand = "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe"
+    if (Test-Path $cand) { $py = "`"$cand`"" } else { $py = AcharPython }
+}
+if (-not $py) { throw "Não consegui instalar o Python. Instale manualmente em https://www.python.org/downloads/ (marque 'Add to PATH') e rode INSTALAR.bat de novo." }
+Ok "Python: $py"
+
+# ---------- 2. FFmpeg ----------
+Passo "2/5  FFmpeg"
+$ffbin = Join-Path $raiz "ferramentas\ffmpeg\bin"
+if ((Get-Command ffmpeg -ErrorAction SilentlyContinue) -or (Test-Path "$ffbin\ffmpeg.exe")) {
+    Ok "FFmpeg já disponível"
+} else {
+    New-Item -ItemType Directory -Force -Path "ferramentas" | Out-Null
+    $zip = "ferramentas\ffmpeg.zip"
+    try { Baixar "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" $zip }
+    catch { Baixar "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" $zip }
+    Expand-Archive -Path $zip -DestinationPath "ferramentas\tmp" -Force
+    $dir = Get-ChildItem "ferramentas\tmp" -Directory | Select-Object -First 1
+    if (Test-Path "ferramentas\ffmpeg") { Remove-Item "ferramentas\ffmpeg" -Recurse -Force }
+    Move-Item $dir.FullName "ferramentas\ffmpeg"
+    Remove-Item "ferramentas\tmp", $zip -Recurse -Force
+    Ok "FFmpeg instalado em ferramentas\ffmpeg"
+}
+if (Test-Path $ffbin) { $env:PATH = "$ffbin;$env:PATH" }
+
+# ---------- 3. Ambiente Python ----------
+Passo "3/5  Bibliotecas (ambiente isolado .venv)"
+if (-not (Test-Path ".venv\Scripts\python.exe")) {
+    $partes = $py.Split(" ")
+    & $partes[0] $partes[1..9] -m venv .venv
+}
+& .\.venv\Scripts\python.exe -m pip install --upgrade pip
+& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Ok "Bibliotecas instaladas"
+
+# ---------- 4. Voz feminina pt-BR (Kokoro, Apache-2.0, offline) ----------
+Passo "4/5  Voz feminina em português do Brasil (cerca de 350 MB, só na primeira vez)"
+New-Item -ItemType Directory -Force -Path "voz" | Out-Null
+$base = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
+if (-not (Test-Path "voz\kokoro-v1.0.onnx") -or (Get-Item "voz\kokoro-v1.0.onnx").Length -lt 300MB) {
+    Baixar "$base/kokoro-v1.0.onnx" "voz\kokoro-v1.0.onnx"
+}
+if (-not (Test-Path "voz\voices-v1.0.bin")) { Baixar "$base/voices-v1.0.bin" "voz\voices-v1.0.bin" }
+Ok "Voz instalada"
+
+# ---------- 5. Pastas, teste e atalho ----------
+Passo "5/5  Verificação e atalho"
+foreach ($d in "projetos", "assets\logo", "assets\fotos", "assets\musica") { New-Item -ItemType Directory -Force -Path $d | Out-Null }
+& .\.venv\Scripts\python.exe -m lfstudio diagnostico
+try {
+    $sh = New-Object -ComObject WScript.Shell
+    $lnk = $sh.CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\LF STUDIO DIGITAL.lnk")
+    $lnk.TargetPath = Join-Path $raiz "INICIAR.bat"
+    $lnk.WorkingDirectory = $raiz
+    $lnk.Save()
+    Ok "Atalho criado na Área de Trabalho"
+} catch { Write-Host "  (atalho não criado: use INICIAR.bat)" }
+
+Write-Host "`nINSTALAÇÃO CONCLUÍDA. Dê duplo clique em 'LF STUDIO DIGITAL' na Área de Trabalho (ou INICIAR.bat)." -ForegroundColor Cyan
