@@ -46,9 +46,17 @@ Ok "Python: $py"
 
 # ---------- 2. FFmpeg ----------
 Passo "2/5  FFmpeg"
-$ffbin = Join-Path $raiz "ferramentas\ffmpeg\bin"
-if ((Get-Command ffmpeg -ErrorAction SilentlyContinue) -or (Test-Path "$ffbin\ffmpeg.exe")) {
-    Ok "FFmpeg já disponível"
+function AcharFFmpeg {
+    if (Get-Command ffmpeg -ErrorAction SilentlyContinue) { return (Split-Path (Get-Command ffmpeg).Source) }
+    if (Test-Path "ferramentas") {
+        $f = Get-ChildItem "ferramentas" -Recurse -Filter "ffmpeg.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($f) { return $f.DirectoryName }
+    }
+    return $null
+}
+$ffdir = AcharFFmpeg
+if ($ffdir) {
+    Ok "FFmpeg ja disponivel em $ffdir"
 } else {
     New-Item -ItemType Directory -Force -Path "ferramentas" | Out-Null
     $zip = "ferramentas\ffmpeg.zip"
@@ -60,14 +68,19 @@ if ((Get-Command ffmpeg -ErrorAction SilentlyContinue) -or (Test-Path "$ffbin\ff
         try { Baixar $u $zip; $baixou = $true; break } catch { Write-Host "  Fonte falhou, tentando outra..." -ForegroundColor Yellow }
     }
     if (-not $baixou) { throw "Nao consegui baixar o FFmpeg. Verifique a internet e rode INSTALAR.bat de novo." }
+    if (Test-Path "ferramentas\tmp") { Remove-Item "ferramentas\tmp" -Recurse -Force }
     Expand-Archive -Path $zip -DestinationPath "ferramentas\tmp" -Force
-    $dir = Get-ChildItem "ferramentas\tmp" -Directory | Select-Object -First 1
-    if (Test-Path "ferramentas\ffmpeg") { Remove-Item "ferramentas\ffmpeg" -Recurse -Force }
-    Move-Item $dir.FullName "ferramentas\ffmpeg"
+    $exe = Get-ChildItem "ferramentas\tmp" -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1
+    if (-not $exe) { throw "ffmpeg.exe nao encontrado dentro do arquivo baixado." }
+    New-Item -ItemType Directory -Force -Path "ferramentas\ffmpeg\bin" | Out-Null
+    Copy-Item $exe.FullName "ferramentas\ffmpeg\bin\ffmpeg.exe" -Force
+    $probe = Join-Path $exe.DirectoryName "ffprobe.exe"
+    if (Test-Path $probe) { Copy-Item $probe "ferramentas\ffmpeg\bin\ffprobe.exe" -Force }
     Remove-Item "ferramentas\tmp", $zip -Recurse -Force
-    Ok "FFmpeg instalado em ferramentas\ffmpeg"
+    $ffdir = Join-Path $raiz "ferramentas\ffmpeg\bin"
+    Ok "FFmpeg instalado em $ffdir"
 }
-if (Test-Path $ffbin) { $env:PATH = "$ffbin;$env:PATH" }
+$env:PATH = "$ffdir;$env:PATH"
 
 # ---------- 3. Ambiente Python ----------
 Passo "3/5  Bibliotecas (ambiente isolado .venv)"
