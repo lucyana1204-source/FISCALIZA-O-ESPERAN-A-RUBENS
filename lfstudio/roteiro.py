@@ -7,7 +7,7 @@ from . import modelos as M
 # ------------------------------------------------------------------ importação
 CHAVES = {"titulo", "destaque", "narracao", "valor", "prefixo", "sufixo", "rotulo", "itens", "colunas",
           "linhas", "dados", "marcos", "esq", "dir", "esq_titulo", "dir_titulo", "frase", "foto",
-          "chamada", "legenda_curta"}
+          "chamada", "legenda_curta", "subtitulo"}
 ICONES_PADRAO = ["check", "escudo", "engrenagem", "moeda", "documento", "lupa", "relogio", "grafico"]
 
 

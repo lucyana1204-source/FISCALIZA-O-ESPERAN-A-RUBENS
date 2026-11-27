@@ -59,6 +59,9 @@ def gancho(tela, c, t, dur, ctx):
     larg = int(lerp(0, 520, ease_out(prog(t, fim, 0.7))))
     cx = C.LARGURA // 2
     tela.d.rectangle((cx - larg // 2, y0 + h + 28, cx + larg // 2, y0 + h + 36), fill=C.DOURADO + (255,))
+    if c.get("subtitulo"):
+        b = ease_out(prog(t, fim + 0.5, 0.6))
+        tela.texto_ajustado((X0, y0 + h + 60, X1, min(y0 + h + 200, 1240)), c["subtitulo"], 52, 32, C.DOURADO_CLARO, b, valign="top")
 
 
 # ---------------------------------------------------------------- texto
@@ -272,20 +275,31 @@ def fonte_(tela, c, t, dur, ctx):
         tela.texto_ajustado((X0, Y_TOP, X1, Y_BAS), "Nenhuma fonte cadastrada.", 50, 30, C.CINZA, 1.0)
         return
     alt = min(260, (Y_BAS - Y_TOP) // len(fontes) - 16)
+    compacto = alt < 215
     for i, fo in enumerate(fontes):
         a = rev(t, i, 0.35, 0.35, 0.5)
         y = Y_TOP + i * (alt + 16)
         tela.caixa_arred((X0, y, X1, y + alt), 24, fill=(255, 255, 255, int(24 * a)), outline=C.DOURADO + (int(160 * a),), largura=2)
-        tela.texto((X0 + 30, y + 18), fo.get("norma", ""), fonte(48), C.DOURADO_CLARO, a, "la", caixa_max=(X0, 0, X1, 1920))
-        tela.texto_ajustado((X0 + 30, y + 78, X1 - 30, y + alt - 82), fo.get("descricao", ""), 36, 24, C.BRANCO, a, alinhar="left")
-        f2 = fonte(26, False)
+        ftit, fdes, frod = (fonte(38), (30, 22), fonte(23, False)) if compacto else (fonte(48), (36, 24), fonte(26, False))
+        tela.texto_ajustado((X0 + 26, y + 10, X1 - 26, y + 10 + int(ftit.size * 1.5)), fo.get("norma", ""), ftit.size, 22, C.DOURADO_CLARO, a, alinhar="left")
+        topo_desc = y + 14 + int(ftit.size * 1.35)
+        tela.texto_ajustado((X0 + 26, topo_desc, X1 - 26, y + alt - (34 if compacto else 82)), fo.get("descricao", ""), fdes[0], fdes[1], C.BRANCO, a, alinhar="left")
         url = re.sub(r"^https?://(www\.)?", "", fo.get("url", "")).rstrip("/")
-        while url and f2.getlength(url) > LARG - 60 and len(url) > 10:
-            url = url[:-2]
-        if url:
-            tela.texto((X0 + 30, y + alt - 76), url, f2, C.CINZA, a, "la", caixa_max=(X0, 0, X1, 1920))
-        if fo.get("consulta"):
-            tela.texto((X0 + 30, y + alt - 42), "Consulta em: " + fo["consulta"], f2, C.DOURADO_CLARO, a, "la", caixa_max=(X0, 0, X1, 1920))
+        cons = ("Consulta em: " + fo["consulta"]) if fo.get("consulta") else ""
+        if compacto:
+            partes = [x for x in (cons, url) if x]
+            linha = "  ·  ".join(partes)
+            while linha and frod.getlength(linha) > LARG - 52 and len(linha) > 10:
+                linha = linha[:-2]
+            if linha:
+                tela.texto((X0 + 26, y + alt - 32), linha, frod, C.CINZA, a, "la", caixa_max=(X0, 0, X1, 1920))
+        else:
+            while url and frod.getlength(url) > LARG - 60 and len(url) > 10:
+                url = url[:-2]
+            if url:
+                tela.texto((X0 + 30, y + alt - 76), url, frod, C.CINZA, a, "la", caixa_max=(X0, 0, X1, 1920))
+            if cons:
+                tela.texto((X0 + 30, y + alt - 42), cons, frod, C.DOURADO_CLARO, a, "la", caixa_max=(X0, 0, X1, 1920))
 
 
 # ---------------------------------------------------------------- CTA

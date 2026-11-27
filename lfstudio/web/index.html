@@ -86,7 +86,7 @@ async function del(id){if(confirm('Excluir este projeto e seus arquivos?')){awai
 const lines=a=>(a||[]).join('\n'), unl=s=>s.split('\n').map(x=>x.trim()).filter(Boolean);
 function campos(c,i){const t=c.tipo,f=(k,l,ph='')=>`<label>${l}</label><input data-k="${k}" value="${esc(c[k])}" placeholder="${ph}">`;
  const ta=(k,l,v,ph)=>`<label>${l}</label><textarea data-k="${k}" data-fmt="1" placeholder="${ph||''}">${esc(v)}</textarea>`;
- if(t=='gancho')return f('destaque','Palavra(s) em destaque dourado');
+ if(t=='gancho')return f('destaque','Palavra(s) em destaque dourado')+f('subtitulo','Frase menor sob o título (opcional)');
  if(t=='texto')return f('destaque','Frase de destaque (caixa dourada)')+ta('itens','Tópicos (um por linha)',lines((c.itens||[]).map(x=>x.texto||x)));
  if(t=='numero')return `<div class="row">${f('prefixo','Prefixo','R$')}${f('valor','Valor','0,9')}${f('sufixo','Sufixo','%')}</div>`+f('rotulo','Rótulo sob o número');
  if(t=='lista')return ta('itens','Itens (um por linha; opcional “icone: texto”)',(c.itens||[]).map(x=>(x.icone||'check')+': '+(x.texto||'')).join('\n'),'check: Texto do item')+`<small class="h">Ícones: ${E.icones.join(', ')}</small>`;
